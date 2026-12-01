@@ -7,7 +7,9 @@
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     Loaded="OnLoaded"
     Unloaded="OnUnloaded">
-    <StackPanel Margin="32,24,32,32">
+    <StackPanel
+        MaxWidth="1040"
+        Margin="32,24,32,32">
         <ui:TextBlock
             Margin="0,0,0,16"
             FontTypography="Title"
@@ -17,12 +19,18 @@
             x:Name="MessageBar"
             Margin="0,0,0,12"
             IsClosable="True"
-            IsOpen="False" />
+            IsOpen="{Binding IsMessageOpen, Mode=TwoWay}"
+            Message="{Binding Message}"
+            Severity="{Binding Severity}"
+            Title="{Binding MessageTitle}" />
 
         <!--  Timed shutdown  -->
-        <ui:Card Margin="0,0,0,12" Padding="20">
+        <ui:TextBlock
+            Margin="0,24,0,8"
+            FontTypography="BodyStrong"
+            Text="Scheduled shutdown" />
+        <ui:Card Padding="20">
             <StackPanel>
-                <ui:TextBlock FontTypography="Subtitle" Text="Scheduled shutdown" />
                 <ui:TextBlock
                     Margin="0,2,0,14"
                     FontTypography="Caption"
@@ -32,44 +40,44 @@
                 <WrapPanel Margin="0,0,0,6">
                     <ui:Button
                         Margin="0,0,8,6"
-                        Click="OnPresetClick"
-                        Content="15 min"
-                        Tag="15m" />
+                        Command="{Binding PresetCommand}"
+                        CommandParameter="15m"
+                        Content="15 min" />
                     <ui:Button
                         Margin="0,0,8,6"
-                        Click="OnPresetClick"
-                        Content="30 min"
-                        Tag="30m" />
+                        Command="{Binding PresetCommand}"
+                        CommandParameter="30m"
+                        Content="30 min" />
                     <ui:Button
                         Margin="0,0,8,6"
-                        Click="OnPresetClick"
-                        Content="1 hour"
-                        Tag="1h" />
+                        Command="{Binding PresetCommand}"
+                        CommandParameter="1h"
+                        Content="1 hour" />
                     <ui:Button
                         Margin="0,0,8,6"
-                        Click="OnPresetClick"
-                        Content="2 hours"
-                        Tag="2h" />
+                        Command="{Binding PresetCommand}"
+                        CommandParameter="2h"
+                        Content="2 hours" />
                     <ui:Button
                         Margin="0,0,8,6"
-                        Click="OnPresetClick"
-                        Content="3 hours"
-                        Tag="3h" />
+                        Command="{Binding PresetCommand}"
+                        CommandParameter="3h"
+                        Content="3 hours" />
                     <ui:Button
                         Margin="0,0,8,6"
-                        Click="OnPresetClick"
-                        Content="4 hours"
-                        Tag="4h" />
+                        Command="{Binding PresetCommand}"
+                        CommandParameter="4h"
+                        Content="4 hours" />
                     <ui:Button
                         Margin="0,0,8,6"
-                        Click="OnPresetClick"
-                        Content="6 hours"
-                        Tag="6h" />
+                        Command="{Binding PresetCommand}"
+                        CommandParameter="6h"
+                        Content="6 hours" />
                     <ui:Button
                         Margin="0,0,8,6"
-                        Click="OnPresetClick"
-                        Content="8 hours"
-                        Tag="8h" />
+                        Command="{Binding PresetCommand}"
+                        CommandParameter="8h"
+                        Content="8 hours" />
                 </WrapPanel>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock
@@ -80,15 +88,14 @@
                         x:Name="MinutesBox"
                         Width="130"
                         VerticalAlignment="Center"
-                        Text="1h"
-                        TextChanged="OnTimeTextChanged"
+                        Text="{Binding Time, UpdateSourceTrigger=PropertyChanged}"
                         ToolTip="Examples: 90, 45m, 2h, 2h30, 1:30, or a time of the day: at 03:30" />
                     <ComboBox
                         x:Name="ActionBox"
                         Width="150"
                         Margin="12,0,0,0"
                         VerticalAlignment="Center"
-                        SelectedIndex="0">
+                        SelectedIndex="{Binding ActionIndex, Mode=TwoWay}">
                         <ComboBoxItem Content="Shut down" />
                         <ComboBoxItem Content="Restart" />
                         <ComboBoxItem Content="Sleep" />
@@ -96,116 +103,43 @@
                     <ui:Button
                         Margin="12,0,0,0"
                         Appearance="Primary"
-                        Click="OnStartShutdownClick"
+                        Command="{Binding StartShutdownCommand}"
                         Content="Start"
                         Icon="{ui:SymbolIcon Play24}" />
                     <ui:Button
                         Margin="8,0,0,0"
-                        Click="OnCancelShutdownClick"
+                        Command="{Binding CancelShutdownCommand}"
                         Content="Cancel"
                         Icon="{ui:SymbolIcon Dismiss24}" />
                 </StackPanel>
                 <TextBlock
                     x:Name="TimePreview"
                     Margin="0,8,0,0"
+                    Text="{Binding TimePreview}"
                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                     TextWrapping="Wrap" />
                 <ui:TextBlock
                     x:Name="CountdownText"
                     Margin="0,14,0,0"
                     FontTypography="BodyStrong"
-                    Text="No shutdown scheduled." />
-            </StackPanel>
-        </ui:Card>
-
-        <!--  Restore point  -->
-        <ui:Card Margin="0,0,0,12" Padding="20">
-            <StackPanel>
-                <ui:TextBlock FontTypography="Subtitle" Text="Restore point" />
-                <ui:TextBlock
-                    Margin="0,2,0,14"
-                    FontTypography="Caption"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Text="Recommended before changing privacy, services and preinstalled apps. Creating it can take a minute."
-                    TextWrapping="Wrap" />
-                <StackPanel Orientation="Horizontal">
-                    <ui:Button
-                        x:Name="CreateRestoreButton"
-                        Appearance="Primary"
-                        Click="OnCreateRestorePointClick"
-                        Content="Create restore point"
-                        Icon="{ui:SymbolIcon Save24}" />
-                    <ui:Button
-                        Margin="8,0,0,0"
-                        Click="OnOpenRestoreWizardClick"
-                        Content="Restore..."
-                        Icon="{ui:SymbolIcon History24}" />
-                    <ui:ProgressRing
-                        x:Name="RestoreRing"
-                        Width="22"
-                        Height="22"
-                        Margin="14,0,0,0"
-                        IsIndeterminate="True"
-                        Visibility="Collapsed" />
-                </StackPanel>
-                <TextBlock
-                    x:Name="RestoreStatusText"
-                    Margin="0,12,0,0"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Text="Last point: reading..."
-                    TextWrapping="Wrap" />
-            </StackPanel>
-        </ui:Card>
-
-        <!--  Profile  -->
-        <ui:Card Margin="0,0,0,12" Padding="20">
-            <StackPanel>
-                <ui:TextBlock FontTypography="Subtitle" Text="Profile" />
-                <ui:TextBlock
-                    Margin="0,2,0,14"
-                    FontTypography="Caption"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Text="The profile holds the wanted state of all optimizations. Export it to reapply it after a reinstall or on another PC."
-                    TextWrapping="Wrap" />
-                <StackPanel Orientation="Horizontal">
-                    <ui:Button
-                        Click="OnSaveProfileClick"
-                        Content="Save the current state"
-                        Icon="{ui:SymbolIcon Save24}" />
-                    <ui:Button
-                        Margin="8,0,0,0"
-                        Click="OnExportProfileClick"
-                        Content="Export..."
-                        Icon="{ui:SymbolIcon ArrowUpload24}" />
-                    <ui:Button
-                        Margin="8,0,0,0"
-                        Click="OnImportProfileClick"
-                        Content="Import..."
-                        Icon="{ui:SymbolIcon ArrowDownload24}" />
-                    <ui:Button
-                        Margin="8,0,0,0"
-                        Click="OnOpenDataFolderClick"
-                        Content="Open data folder" />
-                </StackPanel>
-                <TextBlock
-                    x:Name="ProfileStatusText"
-                    Margin="0,12,0,0"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    TextWrapping="Wrap" />
+                    Text="{Binding Countdown}" />
             </StackPanel>
         </ui:Card>
 
         <!--  Disk cleanup  -->
+        <ui:TextBlock
+            Margin="0,24,0,8"
+            FontTypography="BodyStrong"
+            Text="Disk cleanup" />
         <ui:Card Padding="20">
             <StackPanel>
-                <ui:TextBlock FontTypography="Subtitle" Text="Disk cleanup" />
                 <ui:TextBlock
                     Margin="0,2,0,10"
                     FontTypography="Caption"
                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                     Text="Tick what to delete. Files in use are skipped. The Recycle Bin is not ticked at first because its content cannot be recovered."
                     TextWrapping="Wrap" />
-                <ItemsControl x:Name="CleanupList" Focusable="False">
+                <ItemsControl x:Name="CleanupList" Focusable="False" ItemsSource="{Binding Cleanup}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Grid>
@@ -236,13 +170,15 @@
                     <ui:Button
                         x:Name="CleanButton"
                         Appearance="Primary"
-                        Click="OnCleanClick"
+                        Command="{Binding CleanCommand}"
+                        IsEnabled="{Binding CleanupIdle}"
                         Content="Clean selected"
                         Icon="{ui:SymbolIcon Delete24}" />
                     <ui:Button
                         x:Name="MeasureButton"
                         Margin="8,0,0,0"
-                        Click="OnMeasureClick"
+                        Command="{Binding MeasureCommand}"
+                        IsEnabled="{Binding CleanupIdle}"
                         Content="Calculate space" />
                     <ui:ProgressRing
                         x:Name="CleanupRing"
@@ -250,10 +186,11 @@
                         Height="20"
                         Margin="14,0,0,0"
                         IsIndeterminate="True"
-                        Visibility="Collapsed" />
+                        Visibility="{Binding CleanupBusyVisibility}" />
                     <TextBlock
                         x:Name="CleanupStatusText"
                         Margin="12,0,0,0"
+                        Text="{Binding CleanupStatus}"
                         VerticalAlignment="Center"
                         Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </StackPanel>

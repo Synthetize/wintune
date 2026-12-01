@@ -1,9 +1,114 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Text.Json.Serialization;
 using System.Text.Json;
 
 namespace WinTune.Core;
+
+/// <summary>One step of a macro.</summary>
+public sealed class MacroStep
+{
+    /// <summary>Press, Down, Up, Delay, Text, Click, MouseDown, MouseUp.</summary>
+    public string Kind { get; set; } = "Press";
+
+    /// <summary>USB keyboard code of the key (Press, Down, Up).</summary>
+    public byte Key { get; set; }
+
+    /// <summary>Milliseconds (Delay).</summary>
+    public int Ms { get; set; }
+
+    /// <summary>Text typed (Text).</summary>
+    public string Text { get; set; } = "";
+
+    /// <summary>Mouse button: 0 left, 1 right, 2 middle, 3 back, 4 forward (Click, MouseDown, MouseUp).</summary>
+    public int Button { get; set; }
+}
+
+/// <summary>A macro: a sequence of keys, clicks, text and pauses, assigned to a mouse button.</summary>
+public sealed class MouseMacro
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+
+    public string Name { get; set; } = "Macro";
+
+    /// <summary>Once, WhileHeld (repeats while the button is held) or Toggle (repeats until pressed again).</summary>
+    public string Mode { get; set; } = "Once";
+
+    public List<MacroStep> Steps { get; set; } = new();
+}
+
+/// <summary>A software profile of a mouse: DPI, report rate and buttons, used while one of its apps runs.</summary>
+public sealed class SoftwareProfile
+{
+    public string Name { get; set; } = "Default";
+
+    /// <summary>The default profile is used when no app of the other profiles is running. It always exists.</summary>
+    public bool IsDefault { get; set; }
+
+    public int? Dpi { get; set; }
+
+    public int? RateHz { get; set; }
+
+    /// <summary>Actions of the 5 buttons as 8 hex digits each ("" or null = normal function).</summary>
+    public string?[] Buttons { get; set; } = new string?[5];
+
+    /// <summary>Program names (for example "cs2" for cs2.exe) that turn this profile on while they run.</summary>
+    public List<string> Apps { get; set; } = new();
+}
+
+/// <summary>Software settings of a mouse. The profile saved inside the mouse is never changed by these.</summary>
+public sealed class MouseSaved
+{
+    // Values of the first version (one profile only): moved into the default profile when read.
+    public int? Dpi { get; set; }
+
+    public int? RateHz { get; set; }
+
+    public string?[]? Buttons { get; set; }
+
+    /// <summary>True: WinTune is in charge of the mouse (software mode).</summary>
+    public bool Software { get; set; }
+
+    public List<SoftwareProfile> Profiles { get; set; } = new();
+
+    /// <summary>The profiles, with the default one always present and first.</summary>
+    public List<SoftwareProfile> EnsureProfiles()
+    {
+        if (!Profiles.Any(p => p.IsDefault))
+        {
+            Profiles.Insert(0, new SoftwareProfile
+            {
+                Name = "Default",
+                IsDefault = true,
+                Dpi = Dpi,
+                RateHz = RateHz,
+                Buttons = Buttons is { Length: 5 } ? Buttons : new string?[5],
+            });
+            Dpi = null;
+            RateHz = null;
+            Buttons = null;
+        }
+
+        foreach (SoftwareProfile p in Profiles)
+        {
+            if (p.Buttons is not { Length: 5 })
+            {
+                p.Buttons = new string?[5];
+            }
+
+            p.Apps ??= new List<string>();
+        }
+
+        return Profiles;
+    }
+
+    [JsonIgnore]
+    public SoftwareProfile Default => EnsureProfiles().First(p => p.IsDefault);
+
+    public SoftwareProfile? Find(string? name) => EnsureProfiles().FirstOrDefault(p => p.Name == name);
+}
 
 /// <summary>Program settings, in %AppData%\WinTune\settings.json.</summary>
 public sealed class AppSettings
@@ -15,6 +120,9 @@ public sealed class AppSettings
     /// False: the X button closes the program.
     /// </summary>
     public bool HideOnClose { get; set; } = true;
+
+    /// <summary>App theme: "System" (follows Windows), "Light" or "Dark".</summary>
+    public string Theme { get; set; } = "System";
 
     /// <summary>The Overview warns when the temporary files take at least this percentage of the system drive.</summary>
     public double TempWarningPercent { get; set; } = 5;
@@ -33,6 +141,12 @@ public sealed class AppSettings
 
     /// <summary>Table of the shortcuts.</summary>
     public List<KeyMapping> KeyboardMappings { get; set; } = KeyMapping.Defaults();
+
+    /// <summary>Macros that can be assigned to the mouse buttons.</summary>
+    public List<MouseMacro> Macros { get; set; } = new();
+
+    /// <summary>DPI and report rate chosen in software mode, per mouse name: they are applied again when software mode is turned on.</summary>
+    public Dictionary<string, MouseSaved> Mouse { get; set; } = new();
 
     private static string Path_ => Path.Combine(ProfileService.DataFolder, "settings.json");
 

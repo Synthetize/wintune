@@ -2,6 +2,10 @@
 setlocal
 cd /d "%~dp0"
 title WinTune - build
+rem Compiler messages in English (not in the language of Windows).
+set "DOTNET_CLI_UI_LANGUAGE=en"
+set "VSLANG=1033"
+set "PreferredUILang=en-US"
 
 rem Look for the .NET 10 SDK. If it is missing, install it with winget.
 where dotnet >nul 2>nul
@@ -41,7 +45,8 @@ exit /b 1
 
 :buildfailed
 echo.
-echo Build FAILED. If WinTune is open, close it and try again.
+echo Build FAILED. If WinTune is running (also as an icon in the notification area,
+echo right-click it and choose Exit), close it and try again.
 echo The errors are in the build.log file:
 echo.
 findstr /c:"error" build.log

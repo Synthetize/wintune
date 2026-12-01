@@ -6,87 +6,88 @@
     Title="Drivers"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     Loaded="OnLoaded">
-    <StackPanel Margin="32,24,32,32">
+    <StackPanel MaxWidth="1040" Margin="32,24,32,32">
         <ui:TextBlock FontTypography="Title" Text="Drivers" />
-        <ui:TextBlock
-            Margin="0,2,0,12"
-            FontTypography="Caption"
-            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-            Text="Hardware detected on this PC and pages to download updated drivers from."
-            TextWrapping="Wrap" />
 
         <ui:InfoBar
             x:Name="MessageBar"
-            Margin="0,0,0,10"
+            Margin="0,0,0,8"
             IsClosable="True"
-            IsOpen="False" />
+            IsOpen="{Binding IsMessageOpen, Mode=TwoWay}"
+            Message="{Binding Message}"
+            Severity="{Binding Severity}"
+            Title="{Binding MessageTitle}" />
 
-        <!--  Section buttons, same style as the Optimizations filter  -->
-        <WrapPanel x:Name="SectionPanel" Margin="0,0,0,8">
-            <ToggleButton Margin="0,0,8,8" Click="OnSectionClick" Content="Windows drivers" IsChecked="True" Tag="Updates" />
-            <ToggleButton Margin="0,0,8,8" Click="OnSectionClick" Content="Manufacturer pages" Tag="Hardware" />
-            <ToggleButton Margin="0,0,8,8" Click="OnSectionClick" Content="Automatic drivers" Tag="Auto" />
-        </WrapPanel>
-
+        <!--  Driver updates from Windows Update  -->
         <StackPanel x:Name="UpdatesPanel">
-            <!--  Driver updates from Windows Update  -->
-            <ui:Card Margin="0,0,0,10" Padding="16">
-                <StackPanel>
-                    <ui:TextBlock FontTypography="Subtitle" Text="Driver updates" />
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <ui:TextBlock FontTypography="BodyStrong" Text="Updates from Windows Update" />
                     <ui:TextBlock
-                        Margin="0,2,0,8"
                         FontTypography="Caption"
                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                        Text="These are the drivers that Windows Update offers: they are tested by Microsoft, but they are not necessarily the latest versions the manufacturers have released (NVIDIA, AMD, Intel and laptop makers often publish newer ones on their own sites: see the Manufacturer pages section). Tick the ones to install. It works even if automatic drivers are turned off. Recommended: first create a restore point from the Utilities section."
+                        Text="Tested by Microsoft, but not always the latest: NVIDIA, AMD, Intel and laptop makers often publish newer ones (see Your hardware below). Works even with automatic drivers turned off."
                         TextWrapping="Wrap" />
-                    <WrapPanel>
-                        <ui:Button
-                            x:Name="ScanButton"
-                            Margin="0,0,8,6"
-                            Appearance="Primary"
-                            Click="OnScanClick"
-                            Content="Check for driver updates"
-                            Icon="{ui:SymbolIcon ArrowSync24}" />
-                        <ui:Button
-                            x:Name="InstallDriversButton"
-                            Margin="0,0,8,6"
-                            Click="OnInstallDriversClick"
-                            Content="Install selected"
-                            Icon="{ui:SymbolIcon ArrowDownload24}"
-                            IsEnabled="False" />
-                        <ui:ProgressRing
-                            x:Name="ScanRing"
-                            Width="20"
-                            Height="20"
-                            Margin="6,0,8,6"
-                            IsIndeterminate="True"
-                            Visibility="Collapsed" />
-                        <TextBlock
-                            x:Name="ScanStatusText"
-                            Margin="4,0,0,6"
-                            VerticalAlignment="Center"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Not checked yet."
-                            TextWrapping="Wrap" />
-                    </WrapPanel>
-                    <ItemsControl x:Name="OfferList" Focusable="False">
+                </StackPanel>
+                <StackPanel
+                    Grid.Column="1"
+                    Margin="16,0,0,0"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal">
+                    <ui:ProgressRing
+                        x:Name="ScanRing"
+                        Width="16"
+                        Height="16"
+                        Margin="0,0,10,0"
+                        IsIndeterminate="True"
+                        Visibility="{Binding BusyVisibility}" />
+                    <ui:Button
+                        x:Name="InstallDriversButton"
+                        Margin="0,0,8,0"
+                        Command="{Binding InstallCommand}"
+                        Content="Install selected"
+                        Icon="{ui:SymbolIcon ArrowDownload24}"
+                        IsEnabled="{Binding CanInstall}" />
+                    <ui:Button
+                        x:Name="ScanButton"
+                        Appearance="Primary"
+                        Command="{Binding ScanCommand}"
+                        IsEnabled="{Binding IsIdle}"
+                        Content="Check"
+                        Icon="{ui:SymbolIcon ArrowSync24}" />
+                </StackPanel>
+            </Grid>
+            <ui:Card Padding="16,8">
+                <StackPanel>
+                    <ui:TextBlock
+                        x:Name="ScanStatusText"
+                        Margin="0,4"
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding ScanStatus}"
+                        TextWrapping="Wrap" />
+                    <ItemsControl x:Name="OfferList" Focusable="False" ItemsSource="{Binding Offers}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border
-                                    Padding="0,5"
-                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                                    BorderThickness="0,0,0,1">
+                                    Padding="0,6"
+                                    BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                                    BorderThickness="0,1,0,0">
                                     <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}">
                                         <StackPanel>
                                             <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock
-                                                    FontSize="11"
+                                                    FontSize="12"
                                                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                     Text="{Binding Detail}" />
                                                 <TextBlock
                                                     Margin="10,0,0,0"
-                                                    FontSize="11"
+                                                    FontSize="12"
                                                     Text="{Binding Status}" />
                                             </StackPanel>
                                         </StackPanel>
@@ -97,142 +98,133 @@
                     </ItemsControl>
                 </StackPanel>
             </ui:Card>
-
         </StackPanel>
-        <StackPanel x:Name="HardwarePanel" Visibility="Collapsed">
-            <!--  Detected hardware and links  -->
-            <ui:Card Padding="16">
-                <StackPanel>
-                    <Grid Margin="0,0,0,6">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <ui:TextBlock FontTypography="Subtitle" Text="Hardware and driver pages" />
-                            <ui:TextBlock
-                                Margin="0,2,0,0"
-                                FontTypography="Caption"
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Text="Each component has a suggested link. With the pencil you replace it with the exact page: it is saved in the profile."
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                        <ui:Button
-                            Grid.Column="1"
-                            Margin="12,0,0,0"
-                            VerticalAlignment="Top"
-                            Click="OnDetectClick"
-                            Content="Detect again"
-                            Icon="{ui:SymbolIcon ArrowSync24}" />
-                    </Grid>
 
-                    <ItemsControl x:Name="HardwareList" Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border
-                                    Padding="0,5"
-                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                                    BorderThickness="0,0,0,1">
-                                    <Grid MinHeight="40">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="120" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock
-                                            Grid.Column="0"
-                                            VerticalAlignment="Center"
-                                            FontSize="12"
-                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                            Text="{Binding Type}" />
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Model}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock
-                                                FontSize="11"
-                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                Text="{Binding Detail}"
-                                                TextTrimming="CharacterEllipsis"
-                                                Visibility="{Binding DetailVisibility}" />
-                                        </StackPanel>
-                                        <ui:Button
-                                            Grid.Column="2"
-                                            Margin="8,0,0,0"
-                                            VerticalAlignment="Center"
-                                            Click="OnOpenLinkClick"
-                                            Content="Open page"
-                                            Icon="{ui:SymbolIcon Open24}"
-                                            ToolTip="{Binding Link}" />
-                                        <ui:Button
-                                            Grid.Column="3"
-                                            Margin="6,0,0,0"
-                                            Padding="6"
-                                            VerticalAlignment="Center"
-                                            Click="OnEditLinkClick"
-                                            Icon="{ui:SymbolIcon Edit24}"
-                                            ToolTip="{Binding LinkNote}" />
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </ui:Card>
-        </StackPanel>
-        <StackPanel x:Name="AutoPanel" Visibility="Collapsed">
-            <!--  Automatic Windows Update drivers  -->
-            <ui:Card Margin="0,0,0,10" Padding="16">
-                <StackPanel>
-                    <ui:TextBlock FontTypography="Subtitle" Text="Automatic drivers from Windows Update" />
-                    <ui:TextBlock
-                        x:Name="AutoStateText"
-                        Margin="0,6,0,2"
-                        FontTypography="BodyStrong" />
+        <!--  Detected hardware and links  -->
+        <StackPanel x:Name="HardwarePanel" Margin="0,28,0,0">
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <ui:TextBlock FontTypography="BodyStrong" Text="Your hardware" />
                     <ui:TextBlock
                         FontTypography="Caption"
                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                        Text="When disabled, Windows Update does not install or overwrite drivers: the ones you install stay. Manual installation always works."
+                        Text="The manufacturer page of each component, where the newest drivers are. With the pencil you set the exact page: it is saved in the profile."
                         TextWrapping="Wrap" />
-                    <WrapPanel Margin="0,10,0,0">
-                        <TextBlock
-                            Margin="0,0,8,6"
-                            VerticalAlignment="Center"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Duration" />
-                        <ComboBox
-                            x:Name="DurationBox"
-                            Width="190"
-                            Margin="0,0,8,6"
-                            VerticalAlignment="Center"
-                            SelectedIndex="0"
-                            SelectionChanged="OnDurationChanged">
-                            <ComboBoxItem Content="No expiry" Tag="none" />
-                            <ComboBoxItem Content="1 month" Tag="1" />
-                            <ComboBoxItem Content="2 months" Tag="2" />
-                            <ComboBoxItem Content="3 months" Tag="3" />
-                            <ComboBoxItem Content="Until a date" Tag="date" />
-                        </ComboBox>
-                        <DatePicker
-                            x:Name="UntilPicker"
-                            Width="170"
-                            Margin="0,0,8,6"
-                            VerticalAlignment="Center"
-                            Visibility="Collapsed" />
-                        <ui:Button
-                            x:Name="BlockButton"
-                            Margin="0,0,8,6"
-                            Appearance="Primary"
-                            Click="OnBlockClick"
-                            Content="Turn off automatic drivers" />
-                        <ui:Button
-                            x:Name="UnblockButton"
-                            Margin="0,0,8,6"
-                            Click="OnUnblockClick"
-                            Content="Turn back on now" />
-                    </WrapPanel>
                 </StackPanel>
-            </ui:Card>
+                <ui:Button
+                    Grid.Column="1"
+                    Margin="16,0,0,0"
+                    VerticalAlignment="Center"
+                    Command="{Binding DetectCommand}"
+                    Content="Detect again"
+                    Icon="{ui:SymbolIcon ArrowSync24}" />
+            </Grid>
+            <ItemsControl x:Name="HardwareList" Focusable="False" ItemsSource="{Binding Hardware}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ui:CardControl Margin="0,0,0,4" Padding="16,10">
+                            <ui:CardControl.Header>
+                                <StackPanel>
+                                    <ui:TextBlock
+                                        FontTypography="Caption"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        Text="{Binding Type}" />
+                                    <ui:TextBlock
+                                        FontTypography="Body"
+                                        Text="{Binding Model}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <ui:TextBlock
+                                        FontTypography="Caption"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        Text="{Binding Detail}"
+                                        TextTrimming="CharacterEllipsis"
+                                        Visibility="{Binding DetailVisibility}" />
+                                </StackPanel>
+                            </ui:CardControl.Header>
+                            <StackPanel Orientation="Horizontal">
+                                <ui:Button
+                                    Margin="0,0,6,0"
+                                    Padding="8"
+                                    AutomationProperties.Name="Edit link"
+                                    Command="{Binding DataContext.EditLinkCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding}"
+                                    Icon="{ui:SymbolIcon Edit24}"
+                                    ToolTip="{Binding LinkNote}" />
+                                <ui:Button
+                                    Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding}"
+                                    Content="Open page"
+                                    Icon="{ui:SymbolIcon Open24}"
+                                    ToolTip="{Binding Link}" />
+                            </StackPanel>
+                        </ui:CardControl>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
 
+        <!--  Automatic Windows Update drivers  -->
+        <StackPanel x:Name="AutoPanel" Margin="0,28,0,0">
+            <ui:TextBlock
+                Margin="0,0,0,8"
+                FontTypography="BodyStrong"
+                Text="Automatic drivers" />
+            <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon DeveloperBoard24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <ui:TextBlock x:Name="AutoStateText" FontTypography="Body" Text="{Binding AutoState}" />
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="When off, Windows Update does not install or overwrite drivers: the ones you install stay. Manual installation always works."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:Button
+                    x:Name="UnblockButton"
+                    Command="{Binding UnblockCommand}"
+                    Content="Turn back on"
+                    IsEnabled="{Binding IsBlocked}" />
+            </ui:CardControl>
+            <ui:CardControl Icon="{ui:SymbolIcon CalendarClock24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <ui:TextBlock FontTypography="Body" Text="Turn off automatic drivers" />
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="For how long. When it expires they turn back on by themselves, even with WinTune closed."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <StackPanel Orientation="Horizontal">
+                    <DatePicker
+                        x:Name="UntilPicker"
+                        Width="160"
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center"
+                        SelectedDate="{Binding Duration.Date, Mode=TwoWay}"
+                        Visibility="{Binding Duration.DateVisibility}" />
+                    <ComboBox
+                        x:Name="DurationBox"
+                        Width="160"
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="Duration"
+                        DisplayMemberPath="Label"
+                        ItemsSource="{Binding Duration.Options}"
+                        SelectedItem="{Binding Duration.Selected, Mode=TwoWay}" />
+                    <ui:Button
+                        x:Name="BlockButton"
+                        Appearance="Primary"
+                        Command="{Binding BlockCommand}"
+                        Content="{Binding BlockLabel}" />
+                </StackPanel>
+            </ui:CardControl>
         </StackPanel>
     </StackPanel>
 </Page>

@@ -7,30 +7,30 @@
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     Loaded="OnLoaded"
     Unloaded="OnUnloaded">
-    <StackPanel Margin="32,24,32,32">
+    <StackPanel
+        MaxWidth="1040"
+        Margin="32,24,32,32">
         <ui:TextBlock FontTypography="Title" Text="Sensors" />
-        <ui:TextBlock
-            Margin="0,2,0,12"
-            FontTypography="Caption"
-            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-            Text="Live temperatures, load, clocks, power and fans. Minimum and maximum are since WinTune started."
-            TextWrapping="Wrap" />
 
         <ui:InfoBar
             x:Name="MessageBar"
             Margin="0,0,0,10"
             IsClosable="True"
-            IsOpen="False" />
+            IsOpen="{Binding IsMessageOpen, Mode=TwoWay}"
+            Message="{Binding Message}"
+            Severity="{Binding Severity}"
+            Title="{Binding MessageTitle}" />
 
         <!--  Driver missing  -->
         <StackPanel
             x:Name="DriverPanel"
             Margin="0,0,0,10"
-            Visibility="Collapsed">
+            Visibility="{Binding DriverVisibility}">
             <ui:InfoBar
                 x:Name="DriverBar"
                 IsClosable="False"
                 IsOpen="True"
+                Message="{Binding DriverMessage}"
                 Severity="Warning"
                 Title="Some sensors are missing" />
             <WrapPanel Margin="0,6,0,0">
@@ -38,71 +38,78 @@
                     x:Name="InstallDriverButton"
                     Margin="0,0,8,6"
                     Appearance="Primary"
-                    Click="OnInstallDriverClick"
+                    Command="{Binding InstallDriverCommand}"
+                    IsEnabled="{Binding IsIdle}"
                     Content="Install PawnIO driver"
                     Icon="{ui:SymbolIcon ArrowDownload24}" />
                 <ui:Button
                     Margin="0,0,8,6"
-                    Click="OnReloadClick"
+                    Command="{Binding ReloadCommand}"
                     Content="Reload sensors"
                     Icon="{ui:SymbolIcon ArrowSync24}" />
             </WrapPanel>
         </StackPanel>
 
         <!--  Filter  -->
-        <WrapPanel Margin="0,0,0,8">
-            <TextBlock
-                Margin="0,0,8,6"
+        <Grid Margin="0,0,0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ui:TextBlock
                 VerticalAlignment="Center"
+                FontTypography="Caption"
                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                Text="Show" />
+                Text="Live values. Minimum and maximum are since WinTune started."
+                TextWrapping="Wrap" />
+            <StackPanel
+                Grid.Column="1"
+                Margin="16,0,0,0"
+                Orientation="Horizontal">
+            <ui:ProgressRing
+                x:Name="LoadRing"
+                Width="16"
+                Height="16"
+                Margin="0,0,10,0"
+                IsIndeterminate="True"
+                Visibility="{Binding LoadingVisibility}" />
             <ComboBox
                 x:Name="FilterBox"
                 Width="170"
-                Margin="0,0,8,6"
                 VerticalAlignment="Center"
-                SelectedIndex="0"
-                SelectionChanged="OnFilterChanged">
-                <ComboBoxItem Content="Everything" Tag="All" />
-                <ComboBoxItem Content="Temperatures" Tag="Temperature" />
-                <ComboBoxItem Content="Load" Tag="Load" />
-                <ComboBoxItem Content="Clocks" Tag="Clock" />
-                <ComboBoxItem Content="Power" Tag="Power" />
-                <ComboBoxItem Content="Fans" Tag="Fan" />
-                <ComboBoxItem Content="Voltages" Tag="Voltage" />
-                <ComboBoxItem Content="Memory" Tag="Data" />
-            </ComboBox>
-            <ui:ProgressRing
-                x:Name="LoadRing"
-                Width="18"
-                Height="18"
-                Margin="4,0,0,6"
-                IsIndeterminate="True" />
-        </WrapPanel>
+                AutomationProperties.Name="Show"
+                DisplayMemberPath="Label"
+                ItemsSource="{Binding Filters}"
+                SelectedValue="{Binding Filter, Mode=TwoWay}"
+                SelectedValuePath="Value" />
+            </StackPanel>
+        </Grid>
 
         <!--  One tile per component  -->
         <ItemsControl
             x:Name="GroupsList"
             Margin="0,0,0,8"
-            Focusable="False">
+            Focusable="False"
+            ItemsSource="{Binding Groups}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
+                    <StackPanel>
+                    <StackPanel Margin="0,20,0,8" Orientation="Horizontal">
+                        <ui:TextBlock FontTypography="BodyStrong" Text="{Binding Title}" />
+                        <ui:TextBlock
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Bottom"
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding TypeLabel}" />
+                    </StackPanel>
                     <Border
-                        Margin="0,0,0,8"
-                        Padding="12,8,12,10"
-                        Background="{DynamicResource ControlFillColorDefaultBrush}"
-                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                        Padding="16,8,16,10"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1"
-                        CornerRadius="6">
+                        CornerRadius="4">
                         <StackPanel>
-                            <StackPanel Margin="0,0,0,6" Orientation="Horizontal">
-                                <TextBlock
-                                    Margin="0,0,8,0"
-                                    FontWeight="SemiBold"
-                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                    Text="{Binding TypeLabel}" />
-                                <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
-                            </StackPanel>
                             <Grid Margin="0,0,0,2">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -113,19 +120,19 @@
                                 <TextBlock
                                     Grid.Column="1"
                                     HorizontalAlignment="Right"
-                                    FontSize="11"
+                                    FontSize="12"
                                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                     Text="Now" />
                                 <TextBlock
                                     Grid.Column="2"
                                     HorizontalAlignment="Right"
-                                    FontSize="11"
+                                    FontSize="12"
                                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                     Text="Min" />
                                 <TextBlock
                                     Grid.Column="3"
                                     HorizontalAlignment="Right"
-                                    FontSize="11"
+                                    FontSize="12"
                                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                     Text="Max" />
                             </Grid>
@@ -134,7 +141,7 @@
                                     <DataTemplate>
                                         <Border
                                             Padding="0,3"
-                                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                            BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
                                             BorderThickness="0,1,0,0">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
@@ -146,7 +153,7 @@
                                                 <TextBlock Grid.Column="0" TextTrimming="CharacterEllipsis">
                                                     <Run Text="{Binding Name, Mode=OneWay}" />
                                                     <Run
-                                                        FontSize="11"
+                                                        FontSize="12"
                                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                         Text="{Binding KindLabel, Mode=OneWay}" />
                                                 </TextBlock>
@@ -173,49 +180,62 @@
                             </ItemsControl>
                         </StackPanel>
                     </Border>
+                    </StackPanel>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
 
         <!--  Before/after snapshots  -->
-        <ui:Card Padding="16">
+        <ui:TextBlock
+            Margin="0,24,0,8"
+            FontTypography="BodyStrong"
+            Text="Before and after" />
+        <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Camera24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <ui:TextBlock FontTypography="Body" Text="Save a snapshot" />
+                    <ui:TextBlock
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="Before changing settings or overclocking. Take snapshots at a similar load (for example idle) for a fair comparison."
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:Button Command="{Binding SaveSnapshotCommand}" Content="Save" />
+        </ui:CardControl>
+        <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon ArrowSwap24}">
+            <ui:CardControl.Header>
+                <ui:TextBlock FontTypography="Body" Text="Compare a snapshot with now" />
+            </ui:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <ComboBox
+                    x:Name="SnapshotBox"
+                    Width="240"
+                    Margin="0,0,8,0"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Snapshot"
+                    DisplayMemberPath="Label"
+                    ItemsSource="{Binding Snapshots}"
+                    SelectedItem="{Binding SelectedSnapshot, Mode=TwoWay}" />
+                <ui:Button
+                    Margin="0,0,8,0"
+                    Padding="8"
+                    AutomationProperties.Name="Delete snapshot"
+                    Command="{Binding DeleteSnapshotCommand}"
+                    Icon="{ui:SymbolIcon Delete24}"
+                    ToolTip="Delete this snapshot" />
+                <ui:Button
+                    Appearance="Primary"
+                    Command="{Binding CompareCommand}"
+                    Content="Compare" />
+            </StackPanel>
+        </ui:CardControl>
+        <ui:Card Padding="16,8" Visibility="{Binding CompareVisibility}">
             <StackPanel>
-                <ui:TextBlock FontTypography="Subtitle" Text="Before and after" />
-                <ui:TextBlock
-                    Margin="0,2,0,8"
-                    FontTypography="Caption"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Text="Save a snapshot before changing settings or overclocking, then compare it with the current values. Take both at a similar load (for example idle) for a fair comparison."
-                    TextWrapping="Wrap" />
-                <WrapPanel>
-                    <ui:Button
-                        Margin="0,0,8,6"
-                        Click="OnSaveSnapshotClick"
-                        Content="Save snapshot"
-                        Icon="{ui:SymbolIcon Camera24}" />
-                    <ComboBox
-                        x:Name="SnapshotBox"
-                        Width="280"
-                        Margin="0,0,8,6"
-                        VerticalAlignment="Center"
-                        DisplayMemberPath="Label" />
-                    <ui:Button
-                        Margin="0,0,8,6"
-                        Appearance="Primary"
-                        Click="OnCompareClick"
-                        Content="Compare with now"
-                        Icon="{ui:SymbolIcon ArrowSwap24}" />
-                    <ui:Button
-                        Margin="0,0,8,6"
-                        Click="OnDeleteSnapshotClick"
-                        Content="Delete"
-                        Icon="{ui:SymbolIcon Delete24}" />
-                </WrapPanel>
 
                 <Grid
                     x:Name="CompareHeader"
-                    Margin="0,6,0,0"
-                    Visibility="Collapsed">
+                    Margin="0,6,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="90" />
@@ -225,24 +245,25 @@
                     <TextBlock
                         x:Name="CompareTitle"
                         Grid.Column="0"
-                        FontSize="11"
+                        Text="{Binding CompareTitle}"
+                        FontSize="12"
                         Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     <TextBlock
                         Grid.Column="1"
                         HorizontalAlignment="Right"
-                        FontSize="11"
+                        FontSize="12"
                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                         Text="Then" />
                     <TextBlock
                         Grid.Column="2"
                         HorizontalAlignment="Right"
-                        FontSize="11"
+                        FontSize="12"
                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                         Text="Now" />
                     <TextBlock
                         Grid.Column="3"
                         HorizontalAlignment="Right"
-                        FontSize="11"
+                        FontSize="12"
                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                         Text="Change" />
                 </Grid>
@@ -250,12 +271,13 @@
                 <ItemsControl
                     x:Name="CompareList"
                     Margin="0,2,0,0"
-                    Focusable="False">
+                    Focusable="False"
+                    ItemsSource="{Binding Comparison}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Border
                                 Padding="0,3"
-                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
                                 BorderThickness="0,1,0,0">
                                 <Grid>
                                     <Grid.ColumnDefinitions>

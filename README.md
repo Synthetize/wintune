@@ -30,6 +30,8 @@ Part of the optimizations (`src/WinTune/Core/WinUtilTweaks.cs` and `WinUtilExtra
 [Chris Titus Tech's Windows Utility](https://github.com/ChrisTitusTech/winutil), released under the MIT license,
 Copyright (c) 2022 CT Tech Group LLC. The file is regenerated with `tools/gen_winutil.py`.
 
+Mouse page: Logitech HID++ protocol, documented by [Solaar](https://github.com/pwr-Solaar/Solaar) and [OpenLogi](https://github.com/AprilNEA/OpenLogi) (Apache-2.0 / MIT); WinTune has its own C# implementation. HID access: [HidSharp](https://www.zer7.com/software/hidsharp) (Apache-2.0).
+
 Sensors: [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) (MPL-2.0).
 
 ## Releases and self-update

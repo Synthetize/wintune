@@ -1,0 +1,157 @@
+<Page
+    x:Class="WinTune.Views.Pages.HistoryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="History &amp; restore"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    Loaded="OnLoaded">
+    <StackPanel
+        MaxWidth="1040"
+        Margin="32,24,32,32">
+        <ui:TextBlock FontTypography="Title" Text="History &amp; restore" />
+        <ui:TextBlock
+            Margin="0,4,0,0"
+            FontTypography="Body"
+            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+            Text="Every change WinTune made, how to undo it, restore points and profiles."
+            TextWrapping="Wrap" />
+
+        <ui:InfoBar
+            x:Name="MessageBar"
+            Margin="0,12,0,0"
+            IsClosable="True"
+            IsOpen="{Binding IsMessageOpen, Mode=TwoWay}"
+            Message="{Binding Message}"
+            Severity="{Binding Severity}"
+            Title="{Binding MessageTitle}" />
+
+        <!--  Restore point  -->
+        <ui:TextBlock
+            Margin="0,28,0,8"
+            FontTypography="BodyStrong"
+            Text="Restore point" />
+        <ui:CardControl Icon="{ui:SymbolIcon History24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <ui:TextBlock FontTypography="Body" Text="System restore point" />
+                    <ui:TextBlock
+                        x:Name="RestoreStatusText"
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding RestoreStatus}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <ui:ProgressRing
+                    x:Name="RestoreRing"
+                    Width="16"
+                    Height="16"
+                    Margin="0,0,10,0"
+                    IsIndeterminate="True"
+                    Visibility="{Binding RestoreBusyVisibility}" />
+                <ui:Button
+                    Margin="0,0,8,0"
+                    Command="{Binding OpenRestoreWizardCommand}"
+                    Content="Restore..." />
+                <ui:Button
+                    x:Name="CreateRestoreButton"
+                    Appearance="Primary"
+                    Command="{Binding CreateRestorePointCommand}"
+                    IsEnabled="{Binding RestoreIdle}"
+                    Content="Create" />
+            </StackPanel>
+        </ui:CardControl>
+
+        <!--  Profile  -->
+        <ui:TextBlock
+            Margin="0,28,0,8"
+            FontTypography="BodyStrong"
+            Text="Profile" />
+        <ui:CardControl Icon="{ui:SymbolIcon DocumentText24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <ui:TextBlock FontTypography="Body" Text="Wanted state of all the optimizations" />
+                    <ui:TextBlock
+                        x:Name="ProfileStatusText"
+                        Text="{Binding ProfileStatus}"
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <ui:Button
+                    Margin="0,0,8,0"
+                    Command="{Binding ImportProfileCommand}"
+                    Content="Import..."
+                    Icon="{ui:SymbolIcon ArrowDownload24}" />
+                <ui:Button
+                    Margin="0,0,8,0"
+                    Command="{Binding ExportProfileCommand}"
+                    Content="Export..."
+                    Icon="{ui:SymbolIcon ArrowUpload24}" />
+                <ui:Button Command="{Binding SaveProfileCommand}" Content="Save current state" />
+            </StackPanel>
+        </ui:CardControl>
+
+        <!--  Change history  -->
+        <Grid Margin="0,28,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ui:TextBlock
+                VerticalAlignment="Center"
+                FontTypography="BodyStrong"
+                Text="Changes" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <ui:Button
+                    Margin="0,0,8,0"
+                    Command="{Binding RefreshCommand}"
+                    Content="Refresh"
+                    Icon="{ui:SymbolIcon ArrowSync24}" />
+                <ui:Button Command="{Binding OpenLogCommand}" Content="Open log file" />
+            </StackPanel>
+        </Grid>
+        <ui:TextBlock
+            x:Name="EmptyText"
+            FontTypography="Caption"
+            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+            Text="No changes yet."
+            Visibility="{Binding EmptyVisibility}" />
+        <ItemsControl x:Name="ChangesList" Focusable="False" ItemsSource="{Binding Changes}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <ui:CardControl Margin="0,0,0,4" Padding="16,10">
+                        <ui:CardControl.Header>
+                            <StackPanel>
+                                <ui:TextBlock FontTypography="Body" Text="{Binding Title}" />
+                                <ui:TextBlock
+                                    FontTypography="Caption"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Text="{Binding Detail}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </ui:CardControl.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <ui:TextBlock
+                                Margin="0,0,12,0"
+                                VerticalAlignment="Center"
+                                FontTypography="Caption"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="{Binding When}" />
+                            <ui:Button
+                                Command="{Binding DataContext.RestoreChangeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding}"
+                                Content="Restore"
+                                Icon="{ui:SymbolIcon ArrowUndo24}"
+                                Visibility="{Binding RestoreVisibility}" />
+                        </StackPanel>
+                    </ui:CardControl>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</Page>

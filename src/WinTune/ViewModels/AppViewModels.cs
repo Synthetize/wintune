@@ -128,9 +128,25 @@ public sealed class ResultRowViewModel : ObservableObject
 {
     private bool _isSelected;
 
+    private string _status = "";
+
     public ResultRowViewModel(WingetSearchResult result)
     {
         Result = result;
+    }
+
+    /// <summary>Progress or error when the app is installed straight from the results.</summary>
+    public string Status
+    {
+        get => _status;
+        set
+        {
+            if (value != _status)
+            {
+                _status = value;
+                Raise();
+            }
+        }
     }
 
     public WingetSearchResult Result { get; }

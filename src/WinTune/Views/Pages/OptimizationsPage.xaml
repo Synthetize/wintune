@@ -10,214 +10,450 @@
     Unloaded="OnUnloaded">
     <Page.Resources>
 
-        <vm:TileRowWidthConverter x:Key="RowWidth" />
+        <!--  Small badge next to the title: requirement or risk, always written, not only colored  -->
+        <Style x:Key="Badge" TargetType="Border">
+            <Setter Property="Margin" Value="0,2,6,0" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Background" Value="{DynamicResource SystemFillColorNeutralBackgroundBrush}" />
+            <Setter Property="TextElement.FontSize" Value="12" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        </Style>
 
-        <!--  Compact tile with switch: title and state on the left, switch on the right  -->
+        <Style x:Key="DetailLabel" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+
+        <Style x:Key="DetailValue" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <!--  Tweak card with a switch  -->
         <DataTemplate DataType="{x:Type vm:ToggleTweakViewModel}">
-            <Grid Width="272" Margin="0,0,8,8">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" SharedSizeGroup="TweakTile" />
-                </Grid.RowDefinitions>
-                <Border
-                    Padding="10,6"
-                    Background="{DynamicResource ControlFillColorDefaultBrush}"
-                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="6">
-                    <Border.ToolTip>
-                        <ToolTip>
-                            <TextBlock
-                                MaxWidth="340"
-                                Text="{Binding Help}"
-                                TextWrapping="Wrap" />
-                        </ToolTip>
-                    </Border.ToolTip>
+            <ui:CardExpander
+                Margin="0,0,0,4"
+                Icon="{Binding Icon}"
+                IsEnabled="True">
+                <ui:CardExpander.Header>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock
-                                FontSize="13"
-                                Text="{Binding Title}"
-                                TextWrapping="Wrap" />
-                            <TextBlock
-                                FontSize="11"
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Text="{Binding StateLine}"
-                                TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
-                        <ui:ToggleSwitch
-                            Grid.Column="1"
-                            Margin="8,0,0,0"
-                            VerticalAlignment="Center"
-                            IsChecked="{Binding IsOn, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
-            </Grid>
-        </DataTemplate>
-
-        <!--  Entry with a drop-down list: takes the whole row, with the explanation under the title  -->
-        <DataTemplate DataType="{x:Type vm:ChoiceTweakViewModel}">
-            <Border
-                Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource RowWidth}}"
-                Margin="0,0,8,8"
-                Padding="10,6"
-                Background="{DynamicResource ControlFillColorDefaultBrush}"
-                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                BorderThickness="1"
-                CornerRadius="6">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock
-                            FontSize="13"
+                        <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                        <ui:TextBlock
+                            FontTypography="Body"
                             Text="{Binding Title}"
                             TextWrapping="Wrap" />
-                        <TextBlock
-                            FontSize="11"
+                        <ui:TextBlock
+                            FontTypography="Caption"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="{Binding Help}"
+                            Text="{Binding Description}"
                             TextWrapping="Wrap" />
-                    </StackPanel>
-                    <ComboBox
-                        Grid.Column="1"
-                        Width="230"
-                        Margin="12,0,0,0"
-                        VerticalAlignment="Center"
-                        DisplayMemberPath="Label"
-                        ItemsSource="{Binding Options}"
-                        SelectedItem="{Binding Selected, Mode=TwoWay}" />
+                        <WrapPanel Margin="0,2,0,0">
+                            <Border Style="{StaticResource Badge}" Visibility="{Binding RestartVisibility}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon FontSize="12" Symbol="ArrowClockwise16" />
+                                    <TextBlock Margin="4,0,0,0" Text="{Binding RestartBadge}" />
+                                </StackPanel>
+                            </Border>
+                            <Border
+                                Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                                Style="{StaticResource Badge}"
+                                Visibility="{Binding CautionVisibility}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon
+                                        FontSize="12"
+                                        Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                        Symbol="Warning16" />
+                                    <TextBlock Margin="4,0,0,0" Text="Caution" />
+                                </StackPanel>
+                            </Border>
+                            <Border
+                                Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+                                Style="{StaticResource Badge}"
+                                Visibility="{Binding AdvancedVisibility}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon
+                                        FontSize="12"
+                                        Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                        Symbol="ShieldError16" />
+                                    <TextBlock Margin="4,0,0,0" Text="Advanced" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Badge}" Visibility="{Binding UnsupportedVisibility}">
+                                <TextBlock Text="Not available on this PC" />
+                            </Border>
+                        </WrapPanel>
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal">
+                            <ui:ProgressRing
+                                Width="16"
+                                Height="16"
+                                Margin="0,0,10,0"
+                                IsIndeterminate="True"
+                                Visibility="{Binding BusyVisibility}" />
+                            <TextBlock
+                                Margin="0,0,10,0"
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="{Binding StateText}" />
+                            <ui:ToggleSwitch
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{Binding Title}"
+                                IsChecked="{Binding IsOn, Mode=TwoWay}"
+                                IsEnabled="{Binding CanChange}" />
+                        </StackPanel>
+                    </Grid>
+                </ui:CardExpander.Header>
+                <!--  Details  -->
+                <Grid Margin="40,0,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="160" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Style="{StaticResource DetailLabel}" Text="Current value" />
+                    <TextBlock Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding CurrentText}" />
+                    <TextBlock Grid.Row="1" Style="{StaticResource DetailLabel}" Text="Recommended" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding RecommendedText}" />
+                    <TextBlock Grid.Row="2" Style="{StaticResource DetailLabel}" Text="Takes effect" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding EffectText}" />
+                    <TextBlock Grid.Row="3" Style="{StaticResource DetailLabel}" Text="Risk" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding RiskText}" />
+                    <TextBlock Grid.Row="4" Style="{StaticResource DetailLabel}" Text="Windows" />
+                    <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding AvailabilityText}" />
+                    <TextBlock Grid.Row="5" Style="{StaticResource DetailLabel}" Text="Identifier" />
+                    <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding IdText}" />
                 </Grid>
-            </Border>
+            </ui:CardExpander>
         </DataTemplate>
 
-        <!--  Category: the tiles sit side by side and are all the same height  -->
+        <!--  Tweak card with a drop-down list  -->
+        <DataTemplate DataType="{x:Type vm:ChoiceTweakViewModel}">
+            <ui:CardExpander
+                Margin="0,0,0,4"
+                Icon="{Binding Icon}"
+                IsEnabled="True">
+                <ui:CardExpander.Header>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                        <ui:TextBlock
+                            FontTypography="Body"
+                            Text="{Binding Title}"
+                            TextWrapping="Wrap" />
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding Description}"
+                            TextWrapping="Wrap" />
+                        <WrapPanel Margin="0,2,0,0">
+                            <Border Style="{StaticResource Badge}" Visibility="{Binding RestartVisibility}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon FontSize="12" Symbol="ArrowClockwise16" />
+                                    <TextBlock Margin="4,0,0,0" Text="{Binding RestartBadge}" />
+                                </StackPanel>
+                            </Border>
+                            <Border
+                                Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                                Style="{StaticResource Badge}"
+                                Visibility="{Binding CautionVisibility}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon
+                                        FontSize="12"
+                                        Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                        Symbol="Warning16" />
+                                    <TextBlock Margin="4,0,0,0" Text="Caution" />
+                                </StackPanel>
+                            </Border>
+                            <Border
+                                Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+                                Style="{StaticResource Badge}"
+                                Visibility="{Binding AdvancedVisibility}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon
+                                        FontSize="12"
+                                        Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                        Symbol="ShieldError16" />
+                                    <TextBlock Margin="4,0,0,0" Text="Advanced" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Badge}" Visibility="{Binding UnsupportedVisibility}">
+                                <TextBlock Text="Not available on this PC" />
+                            </Border>
+                        </WrapPanel>
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal">
+                            <ui:ProgressRing
+                                Width="16"
+                                Height="16"
+                                Margin="0,0,10,0"
+                                IsIndeterminate="True"
+                                Visibility="{Binding BusyVisibility}" />
+                            <ComboBox
+                                MinWidth="220"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{Binding Title}"
+                                DisplayMemberPath="Label"
+                                IsEnabled="{Binding CanChange}"
+                                ItemsSource="{Binding Options}"
+                                SelectedItem="{Binding Selected, Mode=TwoWay}" />
+                        </StackPanel>
+                    </Grid>
+                </ui:CardExpander.Header>
+                <!--  Details  -->
+                <Grid Margin="40,0,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="160" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Style="{StaticResource DetailLabel}" Text="Current value" />
+                    <TextBlock Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding CurrentText}" />
+                    <TextBlock Grid.Row="1" Style="{StaticResource DetailLabel}" Text="Recommended" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding RecommendedText}" />
+                    <TextBlock Grid.Row="2" Style="{StaticResource DetailLabel}" Text="Takes effect" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding EffectText}" />
+                    <TextBlock Grid.Row="3" Style="{StaticResource DetailLabel}" Text="Risk" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding RiskText}" />
+                    <TextBlock Grid.Row="4" Style="{StaticResource DetailLabel}" Text="Windows" />
+                    <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding AvailabilityText}" />
+                    <TextBlock Grid.Row="5" Style="{StaticResource DetailLabel}" Text="Identifier" />
+                    <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource DetailValue}" Text="{Binding IdText}" />
+                </Grid>
+            </ui:CardExpander>
+        </DataTemplate>
+
+        <!--  Group of cards with its title  -->
         <DataTemplate DataType="{x:Type vm:TweakGroup}">
-            <StackPanel Margin="0,0,0,12">
+            <StackPanel>
                 <ui:TextBlock
-                    Margin="0,0,0,6"
+                    Margin="0,24,0,8"
                     FontTypography="BodyStrong"
                     Text="{Binding Name}" />
-                <ItemsControl
-                    Focusable="False"
-                    Grid.IsSharedSizeScope="True"
-                    ItemsSource="{Binding Items}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
+                <ItemsControl Focusable="False" ItemsSource="{Binding Items}" />
             </StackPanel>
         </DataTemplate>
 
     </Page.Resources>
 
-    <StackPanel Margin="32,24,32,32">
-        <Grid Margin="0,0,0,16">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0">
-                <ui:TextBlock FontTypography="Title" Text="Optimizations" />
-                <ui:TextBlock
-                    Margin="0,4,0,0"
-                    FontTypography="Body"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Text="Each switch shows the current state and can be undone. Hover over an item for the explanation."
-                    TextWrapping="Wrap" />
-            </StackPanel>
-            <StackPanel
-                Grid.Column="1"
-                VerticalAlignment="Bottom"
-                Orientation="Horizontal">
-                <ui:Button
-                    Margin="0,0,8,0"
-                    Click="OnRefreshClick"
-                    Content="Refresh status"
-                    Icon="{ui:SymbolIcon ArrowSync24}" />
-                <ui:Button
-                    Margin="0,0,8,0"
-                    Click="OnRestartExplorerClick"
-                    Content="Restart File Explorer" />
-                <ui:Button
-                    Appearance="Primary"
-                    Click="OnApplyRecommendedClick"
-                    Content="Apply recommended"
-                    Icon="{ui:SymbolIcon Checkmark24}" />
-            </StackPanel>
-        </Grid>
+    <StackPanel
+        MaxWidth="1040"
+        Margin="32,24,32,32">
+        <ui:TextBlock
+            x:Name="PageTitle"
+            FontTypography="Title"
+            Text="{Binding Title}" />
+        <ui:TextBlock
+            x:Name="PageDescription"
+            Margin="0,4,0,0"
+            FontTypography="Body"
+            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+            Text="{Binding Description}"
+            TextWrapping="Wrap" />
 
-        <!--  Category filter: the buttons are created by the code  -->
-        <WrapPanel x:Name="FilterPanel" Margin="0,0,0,8" />
+        <!--  Commands  -->
+        <WrapPanel Margin="0,16,0,0">
+            <ui:Button
+                x:Name="ApplyRecommendedButton"
+                Margin="0,0,8,8"
+                Appearance="Primary"
+                Command="{Binding ApplyRecommendedCommand}"
+                IsEnabled="{Binding ApplyIdle}"
+                Content="Apply recommended"
+                Icon="{ui:SymbolIcon Checkmark24}" />
+            <ui:Button
+                Margin="0,0,8,8"
+                Command="{Binding RefreshCommand}"
+                Content="Refresh"
+                Icon="{ui:SymbolIcon ArrowSync24}" />
+            <ui:Button
+                Margin="0,0,8,8"
+                Command="{Binding RestartExplorerCommand}"
+                Content="Restart File Explorer"
+                Icon="{ui:SymbolIcon Folder24}" />
+            <ui:ProgressRing
+                x:Name="ApplyRing"
+                Width="18"
+                Height="18"
+                Margin="4,0,0,8"
+                IsIndeterminate="True"
+                Visibility="{Binding ApplyBusyVisibility}" />
+        </WrapPanel>
+
+        <!--  Filters: only one active at a time  -->
+        <ItemsControl
+            x:Name="FilterPanel"
+            Margin="0,8,0,0"
+            Focusable="False"
+            ItemsSource="{Binding Filters}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <ToggleButton
+                        Margin="0,0,8,8"
+                        Command="{Binding DataContext.SelectFilterCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                        CommandParameter="{Binding}"
+                        Content="{Binding Label}"
+                        IsChecked="{Binding IsSelected, Mode=OneWay}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
 
         <ui:InfoBar
             x:Name="MessageBar"
-            Margin="0,0,0,12"
+            Margin="0,8,0,0"
             IsClosable="True"
-            IsOpen="False" />
+            IsOpen="{Binding IsMessageOpen, Mode=TwoWay}"
+            Message="{Binding Message}"
+            Severity="{Binding Severity}"
+            Title="{Binding MessageTitle}" />
 
-        <ItemsControl x:Name="GroupsList" Focusable="False" />
+        <ItemsControl x:Name="GroupsList" Focusable="False" ItemsSource="{Binding Groups}" />
+
+        <ui:TextBlock
+            x:Name="EmptyText"
+            Margin="0,24,0,0"
+            FontTypography="Body"
+            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+            Text="Nothing matches this filter."
+            Visibility="{Binding EmptyVisibility}" />
 
         <!--  One-time actions: they have no state, they just run  -->
-        <StackPanel x:Name="ActionsPanel">
+        <StackPanel x:Name="ActionsPanel" Visibility="{Binding ActionsVisibility}">
             <ui:TextBlock
-                Margin="0,0,0,2"
+                Margin="0,24,0,8"
                 FontTypography="BodyStrong"
-                Text="Actions" />
-            <TextBlock
-                Margin="0,0,0,6"
-                FontSize="12"
-                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                Text="One-time operations. The same functions, with more detail, are also in Utilities."
-                TextWrapping="Wrap" />
-            <WrapPanel>
+                Text="One-time actions" />
+            <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon History24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <ui:TextBlock FontTypography="Body" Text="Create a restore point" />
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="Recommended before changing services or applying many settings. It can take a minute."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </ui:CardControl.Header>
                 <ui:Button
-                    x:Name="RestorePointButton"
-                    Margin="0,0,8,8"
-                    Click="OnCreateRestorePointClick"
-                    Content="Create restore point"
-                    Icon="{ui:SymbolIcon History24}" />
+                        x:Name="RestorePointButton"
+                    MinWidth="110"
+                    Command="{Binding CreateRestorePointCommand}"
+                    IsEnabled="{Binding ActionsIdle}"
+                    Content="Create" />
+            </ui:CardControl>
+            <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Broom24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <ui:TextBlock FontTypography="Body" Text="Delete temporary files" />
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="Empties the user and Windows Temp folders. Files in use are skipped."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </ui:CardControl.Header>
                 <ui:Button
-                    x:Name="DeleteTempButton"
-                    Margin="0,0,8,8"
-                    Click="OnDeleteTempClick"
-                    Content="Delete temporary files"
-                    Icon="{ui:SymbolIcon Delete24}" />
+                        x:Name="DeleteTempButton"
+                    MinWidth="110"
+                    Command="{Binding DeleteTempCommand}"
+                    IsEnabled="{Binding ActionsIdle}"
+                    Content="Delete" />
+            </ui:CardControl>
+            <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Broom24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <ui:TextBlock FontTypography="Body" Text="Windows Disk Cleanup" />
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="Runs Disk Cleanup and the cleanup of old Windows components (cleanmgr and DISM)."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </ui:CardControl.Header>
                 <ui:Button
-                    Margin="0,0,8,8"
-                    Click="OnWindowsCleanupClick"
-                    Content="Windows Disk Cleanup"
-                    ToolTip="Runs Disk Cleanup and Windows component cleanup (cleanmgr and DISM)" />
+                    MinWidth="110"
+                    Command="{Binding WindowsCleanupCommand}"
+                    Content="Run" />
+            </ui:CardControl>
+            <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Apps24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <ui:TextBlock FontTypography="Body" Text="Uninstall widgets" />
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="Removes the Windows 11 widgets. They can be reinstalled from the Microsoft Store."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </ui:CardControl.Header>
                 <ui:Button
-                    Margin="0,0,8,8"
-                    Click="OnRemoveWidgetsClick"
-                    Content="Uninstall widgets"
-                    ToolTip="Removes the Windows 11 widgets components. They can be reinstalled from the Microsoft Store." />
+                    MinWidth="110"
+                    Command="{Binding RemoveWidgetsCommand}"
+                    Content="Uninstall" />
+            </ui:CardControl>
+            <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Apps24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <ui:TextBlock FontTypography="Body" Text="Uninstall OneDrive" />
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="Uninstalls the OneDrive program. The files in your OneDrive folder are not deleted."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </ui:CardControl.Header>
                 <ui:Button
-                    Margin="0,0,8,8"
-                    Click="OnRemoveOneDriveClick"
-                    Content="Uninstall OneDrive"
-                    ToolTip="Uninstalls the OneDrive program. The files in your OneDrive folder are not deleted." />
+                    MinWidth="110"
+                    Command="{Binding RemoveOneDriveCommand}"
+                    Content="Uninstall" />
+            </ui:CardControl>
+            <StackPanel Margin="0,4,0,0" Orientation="Horizontal">
                 <ui:ProgressRing
                     x:Name="ActionsRing"
-                    Width="18"
-                    Height="18"
-                    Margin="4,0,8,8"
+                    Width="16"
+                    Height="16"
+                    Margin="0,0,8,0"
                     IsIndeterminate="True"
-                    Visibility="Collapsed" />
+                    Visibility="{Binding ActionsBusyVisibility}" />
                 <TextBlock
                     x:Name="ActionsStatusText"
-                    Margin="0,0,0,8"
                     VerticalAlignment="Center"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            </WrapPanel>
+                    Text="{Binding ActionsStatus}"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
         </StackPanel>
     </StackPanel>
 </Page>

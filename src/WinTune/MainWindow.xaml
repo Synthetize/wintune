@@ -6,9 +6,9 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="WinTune"
     Width="1180"
-    Height="780"
-    MinWidth="920"
-    MinHeight="600"
+    Height="800"
+    MinWidth="760"
+    MinHeight="560"
     ExtendsContentIntoTitleBar="True"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     WindowBackdropType="Mica"
@@ -20,97 +20,102 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Title="WinTune" Grid.Row="0" />
+        <ui:TitleBar Title="WinTune" Grid.Row="0">
+            <ui:TitleBar.CenterContent>
+                <ui:AutoSuggestBox
+                    x:Name="SearchBox"
+                    Width="400"
+                    Margin="0,4"
+                    AutomationProperties.Name="Search"
+                    Icon="{ui:SymbolIcon Search24}"
+                    MaxSuggestionListHeight="460"
+                    PlaceholderText="Search tweaks, sections and functions (Ctrl+F)"
+                    UpdateTextOnSelect="False">
+                    <ui:AutoSuggestBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,2">
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    FontSize="12"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Text="{Binding Location}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ui:AutoSuggestBox.ItemTemplate>
+                </ui:AutoSuggestBox>
+            </ui:TitleBar.CenterContent>
+        </ui:TitleBar>
 
         <ui:NavigationView
             x:Name="RootNavigation"
             Grid.Row="1"
             IsBackButtonVisible="Collapsed"
-            IsPaneToggleVisible="False"
-            OpenPaneLength="220"
+            IsPaneToggleVisible="True"
+            OpenPaneLength="240"
             PaneDisplayMode="Left">
             <ui:NavigationView.MenuItems>
                 <ui:NavigationViewItem
-                    Content="Overview"
+                    Content="Home"
+                    Icon="{ui:SymbolIcon Home24}"
                     NavigationCacheMode="Enabled"
-                    TargetPageType="{x:Type pages:OverviewPage}">
-                    <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="Home24" />
-                    </ui:NavigationViewItem.Icon>
-                </ui:NavigationViewItem>
+                    TargetPageType="{x:Type pages:OverviewPage}" />
                 <ui:NavigationViewItem
-                    Content="Optimizations"
+                    Content="Performance"
+                    Icon="{ui:SymbolIcon Gauge24}"
                     NavigationCacheMode="Enabled"
-                    TargetPageType="{x:Type pages:OptimizationsPage}">
-                    <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="Options24" />
-                    </ui:NavigationViewItem.Icon>
-                </ui:NavigationViewItem>
+                    TargetPageType="{x:Type pages:PerformancePage}" />
+                <ui:NavigationViewItem
+                    Content="Privacy &amp; security"
+                    Icon="{ui:SymbolIcon ShieldCheckmark24}"
+                    NavigationCacheMode="Enabled"
+                    TargetPageType="{x:Type pages:PrivacyPage}" />
+                <ui:NavigationViewItem
+                    Content="Personalization"
+                    Icon="{ui:SymbolIcon PaintBrush24}"
+                    NavigationCacheMode="Enabled"
+                    TargetPageType="{x:Type pages:PersonalizationPage}" />
                 <ui:NavigationViewItem
                     Content="Apps"
+                    Icon="{ui:SymbolIcon Apps24}"
                     NavigationCacheMode="Enabled"
-                    TargetPageType="{x:Type pages:AppPage}">
-                    <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="Apps24" />
-                    </ui:NavigationViewItem.Icon>
-                </ui:NavigationViewItem>
+                    TargetPageType="{x:Type pages:AppsSectionPage}" />
                 <ui:NavigationViewItem
-                    Content="Tools"
+                    Content="Updates &amp; drivers"
+                    Icon="{ui:SymbolIcon ArrowSync24}"
                     NavigationCacheMode="Enabled"
-                    TargetPageType="{x:Type pages:ToolPage}">
-                    <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="WrenchScrewdriver24" />
-                    </ui:NavigationViewItem.Icon>
-                </ui:NavigationViewItem>
+                    TargetPageType="{x:Type pages:UpdatesDriversPage}" />
                 <ui:NavigationViewItem
-                    Content="Drivers"
+                    Content="Devices"
+                    Icon="{ui:SymbolIcon DeviceEq24}"
                     NavigationCacheMode="Enabled"
-                    TargetPageType="{x:Type pages:DriverPage}">
-                    <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="DeveloperBoard24" />
-                    </ui:NavigationViewItem.Icon>
-                </ui:NavigationViewItem>
+                    TargetPageType="{x:Type pages:DevicesPage}" />
                 <ui:NavigationViewItem
-                    Content="Updates"
+                    Content="Monitoring"
+                    Icon="{ui:SymbolIcon HeartPulse24}"
                     NavigationCacheMode="Enabled"
-                    TargetPageType="{x:Type pages:UpdatesPage}">
-                    <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="ArrowSync24" />
-                    </ui:NavigationViewItem.Icon>
-                </ui:NavigationViewItem>
-                <ui:NavigationViewItem
-                    Content="Sensors"
-                    NavigationCacheMode="Enabled"
-                    TargetPageType="{x:Type pages:SensorsPage}">
-                    <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="Temperature24" />
-                    </ui:NavigationViewItem.Icon>
-                </ui:NavigationViewItem>
-                <ui:NavigationViewItem
-                    Content="Diagnostics"
-                    NavigationCacheMode="Enabled"
-                    TargetPageType="{x:Type pages:DiagnosticsPage}">
-                    <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="HeartPulse24" />
-                    </ui:NavigationViewItem.Icon>
-                </ui:NavigationViewItem>
-                <ui:NavigationViewItem
-                    Content="Utilities"
-                    NavigationCacheMode="Enabled"
-                    TargetPageType="{x:Type pages:UtilitiesPage}">
-                    <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="Toolbox24" />
-                    </ui:NavigationViewItem.Icon>
-                </ui:NavigationViewItem>
-                <ui:NavigationViewItem
-                    Content="Keyboard"
-                    NavigationCacheMode="Enabled"
-                    TargetPageType="{x:Type pages:KeyboardPage}">
-                    <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="Keyboard24" />
-                    </ui:NavigationViewItem.Icon>
-                </ui:NavigationViewItem>
+                    TargetPageType="{x:Type pages:MonitoringPage}" />
             </ui:NavigationView.MenuItems>
+            <ui:NavigationView.FooterMenuItems>
+                <ui:NavigationViewItem
+                    Content="History &amp; restore"
+                    Icon="{ui:SymbolIcon History24}"
+                    NavigationCacheMode="Enabled"
+                    TargetPageType="{x:Type pages:HistoryPage}" />
+                <ui:NavigationViewItem
+                    Content="Settings"
+                    Icon="{ui:SymbolIcon Settings24}"
+                    NavigationCacheMode="Enabled"
+                    TargetPageType="{x:Type pages:SettingsPage}" />
+            </ui:NavigationView.FooterMenuItems>
+            <ui:NavigationView.ContentOverlay>
+                <Grid>
+                    <ui:SnackbarPresenter x:Name="SnackbarHost" />
+                </Grid>
+            </ui:NavigationView.ContentOverlay>
         </ui:NavigationView>
+
+        <!--  Dialogs (confirmations) are shown inside the window, over everything  -->
+        <ui:ContentDialogHost x:Name="DialogHost" Grid.RowSpan="2" />
     </Grid>
 </ui:FluentWindow>

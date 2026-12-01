@@ -6,7 +6,9 @@
     Title="Keyboard"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     Loaded="OnLoaded">
-    <StackPanel Margin="32,24,32,32">
+    <StackPanel
+        MaxWidth="1040"
+        Margin="32,24,32,32">
         <ui:TextBlock FontTypography="Title" Text="Keyboard" />
         <ui:TextBlock
             Margin="0,2,0,12"
@@ -19,7 +21,10 @@
             x:Name="MessageBar"
             Margin="0,0,0,10"
             IsClosable="True"
-            IsOpen="False" />
+            IsOpen="{Binding IsMessageOpen, Mode=TwoWay}"
+            Message="{Binding Message}"
+            Severity="{Binding Severity}"
+            Title="{Binding MessageTitle}" />
 
         <!--  Switch and trigger key  -->
         <ui:Card Margin="0,0,0,10" Padding="16">
@@ -30,7 +35,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <ui:TextBlock FontTypography="Subtitle" Text="Accented letters" />
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Accented letters" />
                         <ui:TextBlock
                             Margin="0,2,0,0"
                             FontTypography="Caption"
@@ -43,7 +48,7 @@
                         Grid.Column="1"
                         Margin="12,0,0,0"
                         VerticalAlignment="Top"
-                        Click="OnEnabledClick" />
+                        IsChecked="{Binding Enabled, Mode=TwoWay}" />
                 </Grid>
                 <WrapPanel Margin="0,10,0,0">
                     <TextBlock
@@ -55,7 +60,7 @@
                         x:Name="TriggerBox"
                         Width="170"
                         Margin="0,0,16,6"
-                        SelectionChanged="OnTriggerChanged">
+                        SelectedIndex="{Binding TriggerIndex, Mode=TwoWay}">
                         <ComboBoxItem Content="Right Alt" Tag="RightAlt" />
                         <ComboBoxItem Content="Right Ctrl" Tag="RightCtrl" />
                     </ComboBox>
@@ -73,9 +78,12 @@
         </ui:Card>
 
         <!--  Table of shortcuts  -->
+        <ui:TextBlock
+            Margin="0,24,0,8"
+            FontTypography="BodyStrong"
+            Text="Shortcuts" />
         <ui:Card Padding="16">
             <StackPanel>
-                <ui:TextBlock FontTypography="Subtitle" Text="Shortcuts" />
                 <ui:TextBlock
                     Margin="0,2,0,8"
                     FontTypography="Caption"
@@ -95,7 +103,7 @@
                     <TextBlock Grid.Column="2" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="With Shift" />
                 </Grid>
 
-                <ItemsControl x:Name="MappingList" Focusable="False">
+                <ItemsControl x:Name="MappingList" Focusable="False" ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Grid Margin="0,0,0,6">
@@ -121,7 +129,8 @@
                                 <ui:Button
                                     Grid.Column="3"
                                     Padding="6"
-                                    Click="OnRemoveRowClick"
+                                    Command="{Binding DataContext.RemoveRowCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding}"
                                     Icon="{ui:SymbolIcon Dismiss24}"
                                     ToolTip="Remove" />
                             </Grid>
@@ -133,17 +142,17 @@
                     <ui:Button
                         Margin="0,0,8,6"
                         Appearance="Primary"
-                        Click="OnSaveClick"
+                        Command="{Binding SaveCommand}"
                         Content="Save shortcuts"
                         Icon="{ui:SymbolIcon Save24}" />
                     <ui:Button
                         Margin="0,0,8,6"
-                        Click="OnAddRowClick"
+                        Command="{Binding AddRowCommand}"
                         Content="Add a row"
                         Icon="{ui:SymbolIcon Add24}" />
                     <ui:Button
                         Margin="0,0,8,6"
-                        Click="OnDefaultsClick"
+                        Command="{Binding DefaultsCommand}"
                         Content="Restore the default table"
                         Icon="{ui:SymbolIcon ArrowUndo24}" />
                 </WrapPanel>

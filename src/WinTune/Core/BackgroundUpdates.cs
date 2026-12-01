@@ -17,6 +17,9 @@ public sealed class UpdateNotifySettings
 
     /// <summary>Updates already notified ("id|version"), so the same alert is not repeated.</summary>
     public List<string> Notified { get; set; } = new();
+
+    /// <summary>Day of the last notification: at most one a day, with the list of all the updates.</summary>
+    public DateTime LastNotified { get; set; } = DateTime.MinValue;
 }
 
 /// <summary>
@@ -161,18 +164,21 @@ public static class BackgroundUpdates
             var stillAvailable = new HashSet<string>(relevant.Select(KeyOf), StringComparer.OrdinalIgnoreCase);
             settings.Notified = settings.Notified.Where(k => stillAvailable.Contains(k)).ToList();
 
-            if (fresh.Count > 0)
+            // One notification a day at most, listing every update available (not only the new ones).
+            // New updates found after today's notification wait for tomorrow's.
+            if (fresh.Count > 0 && settings.LastNotified.Date != DateTime.Today)
             {
                 RegisterNotificationSource();
 
                 bool shown = await ShowToastAsync(
-                    fresh.Count == 1 ? "1 app update available" : fresh.Count + " app updates available",
-                    Summarize(fresh));
+                    relevant.Count == 1 ? "1 app update available" : relevant.Count + " app updates available",
+                    Summarize(relevant));
 
                 // If the notification did not go out, try again at the next check.
                 if (shown)
                 {
-                    settings.Notified.AddRange(fresh.Select(KeyOf));
+                    settings.LastNotified = DateTime.Now;
+                    settings.Notified = relevant.Select(KeyOf).ToList();
                 }
             }
 

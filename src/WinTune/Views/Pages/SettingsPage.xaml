@@ -1,0 +1,186 @@
+<Page
+    x:Class="WinTune.Views.Pages.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Settings"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    Loaded="OnLoaded">
+    <StackPanel
+        MaxWidth="1040"
+        Margin="32,24,32,32">
+        <ui:TextBlock FontTypography="Title" Text="Settings" />
+
+        <ui:InfoBar
+            x:Name="MessageBar"
+            Margin="0,12,0,0"
+            IsClosable="True"
+            IsOpen="{Binding IsMessageOpen, Mode=TwoWay}"
+            Message="{Binding Message}"
+            Severity="{Binding Severity}"
+            Title="{Binding MessageTitle}" />
+
+        <!--  Appearance  -->
+        <ui:TextBlock
+            Margin="0,28,0,8"
+            FontTypography="BodyStrong"
+            Text="Appearance" />
+        <ui:CardControl Icon="{ui:SymbolIcon DarkTheme24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <ui:TextBlock FontTypography="Body" Text="App theme" />
+                    <ui:TextBlock
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="Use the Windows setting to follow light, dark and high contrast automatically."
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ComboBox
+                x:Name="ThemeBox"
+                MinWidth="200"
+                AutomationProperties.Name="App theme"
+                DisplayMemberPath="Label"
+                ItemsSource="{Binding Themes}"
+                SelectedValue="{Binding Theme, Mode=TwoWay}"
+                SelectedValuePath="Value" />
+        </ui:CardControl>
+
+        <!--  Startup  -->
+        <ui:TextBlock
+            Margin="0,28,0,8"
+            FontTypography="BodyStrong"
+            Text="Startup and background" />
+        <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Power24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <ui:TextBlock FontTypography="Body" Text="Start WinTune with Windows" />
+                    <ui:TextBlock
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="Opens minimized when you sign in, so mouse profiles, macros and accented letters keep working."
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch
+                x:Name="StartupSwitch"
+                AutomationProperties.Name="Start WinTune with Windows"
+                IsChecked="{Binding StartWithWindows, Mode=TwoWay}" />
+        </ui:CardControl>
+        <ui:CardControl Icon="{ui:SymbolIcon Dismiss24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <ui:TextBlock FontTypography="Body" Text="Keep running when the window is closed" />
+                    <ui:TextBlock
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="The X button hides WinTune in the notification area. Click its icon to reopen it, right-click to exit."
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch
+                x:Name="CloseActionSwitch"
+                AutomationProperties.Name="Keep running when the window is closed"
+                IsChecked="{Binding HideOnClose, Mode=TwoWay}" />
+        </ui:CardControl>
+
+        <!--  Updates of WinTune  -->
+        <ui:TextBlock
+            Margin="0,28,0,8"
+            FontTypography="BodyStrong"
+            Text="WinTune updates" />
+        <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon ArrowSync24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <ui:TextBlock FontTypography="Body" Text="Check for updates automatically" />
+                    <ui:TextBlock
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="Looks once a day for a new release on GitHub. Nothing is installed without your click."
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch
+                x:Name="SelfUpdateSwitch"
+                AutomationProperties.Name="Check for updates automatically"
+                IsChecked="{Binding CheckSelfUpdates, Mode=TwoWay}" />
+        </ui:CardControl>
+        <ui:CardControl Icon="{ui:SymbolIcon Info24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <ui:TextBlock
+                        x:Name="VersionText"
+                        FontTypography="Body"
+                        Text="{Binding Version}" />
+                    <ui:TextBlock
+                        x:Name="SelfUpdateStatusText"
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding SelfUpdateStatus}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <ui:ProgressRing
+                    x:Name="SelfUpdateRing"
+                    Width="16"
+                    Height="16"
+                    Margin="0,0,10,0"
+                    IsIndeterminate="True"
+                    Visibility="{Binding SelfUpdateBusyVisibility}" />
+                <ui:Button
+                    x:Name="ReleaseNotesButton"
+                    Margin="0,0,8,0"
+                    Command="{Binding ReleaseNotesCommand}"
+                    Content="What's new"
+                    Visibility="{Binding ReleaseNotesVisibility}" />
+                <ui:Button
+                    x:Name="InstallSelfUpdateButton"
+                    Margin="0,0,8,0"
+                    Appearance="Primary"
+                    Command="{Binding InstallUpdateCommand}"
+                    Content="Install update"
+                    Icon="{ui:SymbolIcon ArrowDownload24}"
+                    IsEnabled="{Binding SelfUpdateIdle}"
+                    Visibility="{Binding InstallVisibility}" />
+                <ui:Button
+                    x:Name="CheckSelfUpdateButton"
+                    Command="{Binding CheckNowCommand}"
+                    IsEnabled="{Binding SelfUpdateIdle}"
+                    Content="Check now" />
+            </StackPanel>
+        </ui:CardControl>
+
+        <!--  About  -->
+        <ui:TextBlock
+            Margin="0,28,0,8"
+            FontTypography="BodyStrong"
+            Text="About" />
+        <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Folder24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <ui:TextBlock FontTypography="Body" Text="Data folder" />
+                    <ui:TextBlock
+                        x:Name="DataFolderText"
+                        FontTypography="Caption"
+                        Text="{Binding DataFolder, Mode=OneTime}"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:Button Command="{Binding OpenDataFolderCommand}" Content="Open" />
+        </ui:CardControl>
+        <ui:CardControl Icon="{ui:SymbolIcon Code24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <ui:TextBlock FontTypography="Body" Text="Source code and releases" />
+                    <ui:TextBlock
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="github.com/Synthetize/wintune" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:Button Command="{Binding OpenGitHubCommand}" Content="Open on GitHub" />
+        </ui:CardControl>
+    </StackPanel>
+</Page>

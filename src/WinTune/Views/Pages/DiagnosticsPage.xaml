@@ -6,20 +6,17 @@
     Title="Diagnostics"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     Loaded="OnLoaded">
-    <StackPanel Margin="32,24,32,32">
+    <StackPanel MaxWidth="1040" Margin="32,24,32,32">
         <ui:TextBlock FontTypography="Title" Text="Diagnostics" />
-        <ui:TextBlock
-            Margin="0,2,0,12"
-            FontTypography="Caption"
-            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-            Text="Windows events that explain crashes, sudden shutdowns and instability."
-            TextWrapping="Wrap" />
 
         <ui:InfoBar
             x:Name="MessageBar"
             Margin="0,0,0,10"
             IsClosable="True"
-            IsOpen="False" />
+            IsOpen="{Binding IsMessageOpen, Mode=TwoWay}"
+            Message="{Binding Message}"
+            Severity="{Binding Severity}"
+            Title="{Binding MessageTitle}" />
 
         <!--  Period and summary  -->
         <WrapPanel Margin="0,0,0,8">
@@ -33,16 +30,15 @@
                 Width="170"
                 Margin="0,0,8,6"
                 VerticalAlignment="Center"
-                SelectedIndex="1"
-                SelectionChanged="OnPeriodChanged">
-                <ComboBoxItem Content="Last 7 days" Tag="7" />
-                <ComboBoxItem Content="Last 30 days" Tag="30" />
-                <ComboBoxItem Content="Last 90 days" Tag="90" />
-            </ComboBox>
+                DisplayMemberPath="Label"
+                ItemsSource="{Binding Periods}"
+                SelectedValue="{Binding Days, Mode=TwoWay}"
+                SelectedValuePath="Value" />
             <ui:Button
                 x:Name="RefreshButton"
                 Margin="0,0,8,6"
-                Click="OnRefreshClick"
+                Command="{Binding RefreshCommand}"
+                IsEnabled="{Binding IsIdle}"
                 Content="Refresh"
                 Icon="{ui:SymbolIcon ArrowSync24}" />
             <ui:ProgressRing
@@ -51,13 +47,14 @@
                 Height="18"
                 Margin="4,0,0,6"
                 IsIndeterminate="True"
-                Visibility="Collapsed" />
+                Visibility="{Binding BusyVisibility}" />
         </WrapPanel>
 
         <ItemsControl
             x:Name="SummaryList"
             Margin="0,0,0,4"
-            Focusable="False">
+            Focusable="False"
+            ItemsSource="{Binding Summary}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <WrapPanel />
@@ -66,21 +63,17 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
                     <Border
-                        Width="150"
-                        Height="72"
-                        Margin="0,0,8,8"
-                        Padding="10,6"
-                        Background="{DynamicResource ControlFillColorDefaultBrush}"
-                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                        Width="160"
+                        Margin="0,0,4,4"
+                        Padding="16,12"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1"
-                        CornerRadius="6">
+                        CornerRadius="4">
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock
-                                FontSize="22"
-                                FontWeight="SemiBold"
-                                Text="{Binding Value}" />
-                            <TextBlock
-                                FontSize="11"
+                            <ui:TextBlock FontTypography="Subtitle" Text="{Binding Value}" />
+                            <ui:TextBlock
+                                FontTypography="Caption"
                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                 Text="{Binding Label}"
                                 TextTrimming="CharacterEllipsis" />
@@ -90,26 +83,51 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <!--  Category filter: the buttons are created by the code  -->
-        <WrapPanel x:Name="FilterPanel" Margin="0,0,0,4" />
-
         <!--  Events  -->
-        <ui:Card Margin="0,0,0,10" Padding="16,10">
+        <ui:TextBlock
+            Margin="0,24,0,8"
+            FontTypography="BodyStrong"
+            Text="Events" />
+
+        <!--  Category filter: one button per category with events, plus All  -->
+        <ItemsControl
+            x:Name="FilterPanel"
+            Margin="0,0,0,4"
+            Focusable="False"
+            ItemsSource="{Binding Filters}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <ToggleButton
+                        Margin="0,0,8,8"
+                        Command="{Binding DataContext.SelectFilterCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                        CommandParameter="{Binding}"
+                        Content="{Binding Label}"
+                        IsChecked="{Binding IsSelected, Mode=OneWay}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <ui:Card Margin="0,0,0,4" Padding="16,10">
             <StackPanel>
                 <TextBlock
                     x:Name="EventsStatusText"
                     Margin="0,2,0,6"
                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Text="Reading events..."
+                    Text="{Binding EventsStatus}"
                     TextWrapping="Wrap" />
                 <ScrollViewer MaxHeight="430" VerticalScrollBarVisibility="Auto">
-                    <ItemsControl x:Name="EventsList" Focusable="False">
+                    <ItemsControl x:Name="EventsList" Focusable="False" ItemsSource="{Binding Rows}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border
                                     Padding="0,4"
                                     Background="Transparent"
-                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                    BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
                                     BorderThickness="0,0,0,1"
                                     ToolTip="{Binding Details}">
                                     <Grid>
@@ -151,53 +169,98 @@
         </ui:Card>
 
         <!--  Blue screens and Windows tools  -->
-        <ui:Card Margin="0,0,0,10" Padding="16">
-            <StackPanel>
-                <ui:TextBlock FontTypography="Subtitle" Text="Blue screens and Windows tools" />
-                <TextBlock
-                    x:Name="MinidumpText"
-                    Margin="0,6,0,8"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    TextWrapping="Wrap" />
-                <WrapPanel>
-                    <ui:Button
-                        x:Name="MinidumpButton"
-                        Margin="0,0,8,6"
-                        Click="OnOpenMinidumpClick"
-                        Content="Open the dump folder" />
-                    <ui:Button
-                        Margin="0,0,8,6"
-                        Click="OnOpenReliabilityClick"
-                        Content="Reliability Monitor" />
-                    <ui:Button
-                        Margin="0,0,8,6"
-                        Click="OnOpenEventViewerClick"
-                        Content="Event Viewer" />
-                </WrapPanel>
-            </StackPanel>
-        </ui:Card>
+        <ui:TextBlock
+            Margin="0,24,0,8"
+            FontTypography="BodyStrong"
+            Text="Blue screens and Windows tools" />
+        <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon DocumentText24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <ui:TextBlock FontTypography="Body" Text="Crash dump files" />
+                    <ui:TextBlock
+                        x:Name="MinidumpText"
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding MinidumpText}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:Button
+                x:Name="MinidumpButton"
+                MinWidth="110"
+                Command="{Binding OpenMinidumpsCommand}"
+                IsEnabled="{Binding HasMinidumps}"
+                Content="Open folder" />
+        </ui:CardControl>
+        <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon DataTrending24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <ui:TextBlock FontTypography="Body" Text="Reliability Monitor" />
+                    <ui:TextBlock
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="History of crashes, failed updates and errors, day by day."
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:Button
+                MinWidth="110"
+                Command="{Binding OpenReliabilityCommand}"
+                Content="Open" />
+        </ui:CardControl>
+        <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon DocumentText24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <ui:TextBlock FontTypography="Body" Text="Event Viewer" />
+                    <ui:TextBlock
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="All the Windows logs, for detailed analysis."
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:Button
+                MinWidth="110"
+                Command="{Binding OpenEventViewerCommand}"
+                Content="Open" />
+        </ui:CardControl>
 
         <!--  System health  -->
-        <ui:Card Padding="16">
-            <StackPanel>
-                <ui:TextBlock FontTypography="Subtitle" Text="System health" />
-                <ui:TextBlock
-                    Margin="0,2,0,8"
-                    FontTypography="Caption"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Text="Windows checks on the system files. They open in a separate window and can take several minutes. The disk status is in the Overview."
-                    TextWrapping="Wrap" />
-                <WrapPanel>
-                    <ui:Button
-                        Margin="0,0,8,6"
-                        Click="OnRunSfcClick"
-                        Content="Check system files (sfc)" />
-                    <ui:Button
-                        Margin="0,0,8,6"
-                        Click="OnRunDismClick"
-                        Content="Repair the Windows image (DISM)" />
-                </WrapPanel>
-            </StackPanel>
-        </ui:Card>
+        <ui:TextBlock
+            Margin="0,24,0,8"
+            FontTypography="BodyStrong"
+            Text="System health" />
+        <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon ShieldCheckmark24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <ui:TextBlock FontTypography="Body" Text="Check system files (sfc)" />
+                    <ui:TextBlock
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="Finds and repairs damaged Windows files. Opens in a separate window and can take several minutes."
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:Button
+                MinWidth="110"
+                Command="{Binding RunSfcCommand}"
+                Content="Run" />
+        </ui:CardControl>
+        <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Wrench24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <ui:TextBlock FontTypography="Body" Text="Repair the Windows image (DISM)" />
+                    <ui:TextBlock
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="Repairs the component store that sfc uses. Needs an internet connection; can take several minutes."
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:Button
+                MinWidth="110"
+                Command="{Binding RunDismCommand}"
+                Content="Run" />
+        </ui:CardControl>
     </StackPanel>
 </Page>

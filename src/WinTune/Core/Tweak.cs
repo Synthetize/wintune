@@ -6,6 +6,19 @@ namespace WinTune.Core;
 
 public sealed record ChoiceOption(string Key, string Label);
 
+/// <summary>How much an optimization can upset the system if something goes wrong.</summary>
+public enum TweakRisk
+{
+    /// <summary>Easy to undo, no side effects expected.</summary>
+    Safe,
+
+    /// <summary>Can turn off something that a program or a feature still needs.</summary>
+    Caution,
+
+    /// <summary>For people who know what it does: it can break features. Asks for confirmation.</summary>
+    Advanced,
+}
+
 /// <summary>
 /// A single optimization. The value is always text: "true"/"false" for switches,
 /// the option key for choices. So the profile and the change log treat everything the same way.
@@ -33,6 +46,17 @@ public abstract class Tweak
     /// but it is part of the profile and of the comparison on the Overview.
     /// </summary>
     public bool Hidden { get; init; }
+
+    /// <summary>
+    /// Risk set by hand. Null: worked out from the category (aggressive services are advanced,
+    /// safe services and entries asking for confirmation need caution).
+    /// </summary>
+    public TweakRisk? RiskLevel { get; init; }
+
+    public TweakRisk Risk => RiskLevel
+        ?? (Category == TweakCatalog.ServicesAggressive ? TweakRisk.Advanced
+            : Category == TweakCatalog.ServicesSafe || Confirm is not null ? TweakRisk.Caution
+            : TweakRisk.Safe);
 
     /// <summary>Recommended value, used by "Apply recommended". Null if there is no recommendation.</summary>
     public string? Recommended { get; init; }

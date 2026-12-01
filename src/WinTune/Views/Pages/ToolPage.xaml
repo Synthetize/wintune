@@ -3,89 +3,108 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:views="clr-namespace:WinTune.Views"
     Title="Tools"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     Loaded="OnLoaded">
-    <StackPanel Margin="32,24,32,32">
+    <StackPanel
+        MaxWidth="1040"
+        Margin="32,24,32,32">
         <ui:TextBlock FontTypography="Title" Text="Tools" />
-        <ui:TextBlock
-            Margin="0,2,0,12"
-            FontTypography="Caption"
-            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-            Text="The programs you always use: installation, start with Windows and configuration backup, so everything comes back as it was after a reinstall."
-            TextWrapping="Wrap" />
 
         <ui:InfoBar
             x:Name="MessageBar"
-            Margin="0,0,0,10"
+            Margin="0,0,0,8"
             IsClosable="True"
-            IsOpen="False" />
-
-        <StackPanel Margin="0,0,0,10" Orientation="Horizontal">
-            <ui:Button
-                x:Name="RefreshButton"
-                Click="OnRefreshClick"
-                Content="Refresh status"
-                Icon="{ui:SymbolIcon ArrowSync24}" />
-            <ui:ProgressRing
-                x:Name="BusyRing"
-                Width="18"
-                Height="18"
-                Margin="12,0,0,0"
-                IsIndeterminate="True"
-                Visibility="Collapsed" />
-            <TextBlock
-                x:Name="BusyText"
-                Margin="10,0,0,0"
-                VerticalAlignment="Center"
-                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-        </StackPanel>
+            IsOpen="{Binding IsMessageOpen, Mode=TwoWay}"
+            Message="{Binding Message}"
+            Severity="{Binding Severity}"
+            Title="{Binding MessageTitle}" />
 
         <!--  Where to install the tools  -->
-        <StackPanel Margin="0,0,0,10">
-            <CheckBox
+        <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Folder24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <ui:TextBlock FontTypography="Body" Text="Install next to WinTune" />
+                    <ui:TextBlock
+                        x:Name="FolderText"
+                        FontTypography="Caption"
+                        Text="{Binding FolderText}"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch
                 x:Name="BesideBox"
-                MinWidth="0"
-                MinHeight="28"
-                Padding="4,2"
-                Click="OnBesideClick">
-                <TextBlock Text="Install tools in a folder next to WinTune, instead of Program Files" />
-            </CheckBox>
-            <TextBlock
-                x:Name="FolderText"
-                Margin="4,0,0,0"
-                FontSize="12"
-                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                TextWrapping="Wrap" />
-        </StackPanel>
+                AutomationProperties.Name="Install next to WinTune"
+                IsChecked="{Binding InstallBeside, Mode=TwoWay}" />
+        </ui:CardControl>
+
+        <Grid Margin="0,24,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+                <ui:TextBlock FontTypography="BodyStrong" Text="Your tools" />
+                <ui:TextBlock
+                    FontTypography="Caption"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Text="Installation, start with Windows and configuration backup, so everything comes back as it was after a reinstall."
+                    TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel
+                Grid.Column="1"
+                Margin="16,0,0,0"
+                VerticalAlignment="Center"
+                Orientation="Horizontal">
+                <ui:ProgressRing
+                    x:Name="BusyRing"
+                    Width="16"
+                    Height="16"
+                    Margin="0,0,8,0"
+                    IsIndeterminate="True"
+                    Visibility="{Binding BusyVisibility}" />
+                <TextBlock
+                    x:Name="BusyText"
+                    Margin="0,0,10,0"
+                    Text="{Binding BusyText}"
+                    VerticalAlignment="Center"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <ui:Button
+                    x:Name="RefreshButton"
+                    Command="{Binding RefreshCommand}"
+                    IsEnabled="{Binding IsIdle}"
+                    Content="Refresh"
+                    Icon="{ui:SymbolIcon ArrowSync24}" />
+            </StackPanel>
+        </Grid>
 
         <ItemsControl
             x:Name="ToolsList"
+            Margin="0,0,-4,0"
             Focusable="False"
-            Grid.IsSharedSizeScope="True">
+            IsEnabled="{Binding IsIdle}"
+            ItemsSource="{Binding Tools}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <WrapPanel />
+                    <views:ResponsiveGrid MaxColumns="2" MinItemWidth="380" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <!--  The shared row makes all the tiles as tall as the tallest  -->
-                    <Grid Width="430" Margin="0,0,10,10">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" SharedSizeGroup="ToolTile" />
-                        </Grid.RowDefinitions>
+                    <!--  The grid makes all the tiles as large and as tall as the largest  -->
+                    <Grid Margin="0,0,4,4">
                         <Border
-                            Padding="14,10,14,12"
-                            Background="{DynamicResource ControlFillColorDefaultBrush}"
-                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                            Padding="16,12,16,12"
+                            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                             BorderThickness="1"
-                            CornerRadius="6">
+                            CornerRadius="4">
                             <StackPanel>
                                 <!--  Name and state  -->
-                                <TextBlock
-                                    FontSize="15"
-                                    FontWeight="SemiBold"
+                                <ui:TextBlock
+                                    FontTypography="BodyStrong"
                                     Text="{Binding Name}"
                                     TextTrimming="CharacterEllipsis" />
                                 <TextBlock
@@ -106,12 +125,14 @@
                                         <ui:Button
                                             Margin="0,0,8,6"
                                             Appearance="Primary"
-                                            Click="OnInstallClick"
+                                            Command="{Binding DataContext.InstallCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"
                                             Content="Install"
                                             Icon="{ui:SymbolIcon ArrowDownload24}" />
                                         <ui:Button
                                             Margin="0,0,8,6"
-                                            Click="OnLocateClick"
+                                            Command="{Binding DataContext.LocateCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"
                                             Content="Already installed: choose where" />
                                     </WrapPanel>
                                     <TextBlock
@@ -126,7 +147,8 @@
                                     <ui:Button
                                         Margin="0,0,0,8"
                                         Appearance="Primary"
-                                        Click="OnRunScriptClick"
+                                        Command="{Binding DataContext.RunScriptCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}"
                                         Content="Run as administrator"
                                         Icon="{ui:SymbolIcon Play24}" />
                                     <TextBlock
@@ -142,17 +164,20 @@
                                         <ui:Button
                                             Margin="0,0,8,6"
                                             Appearance="Primary"
-                                            Click="OnOpenClick"
+                                            Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"
                                             Content="Open"
                                             Icon="{ui:SymbolIcon Open24}" />
                                         <ui:Button
                                             Margin="0,0,8,6"
-                                            Click="OnCloseClick"
+                                            Command="{Binding DataContext.CloseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"
                                             Content="Close"
                                             Visibility="{Binding CloseVisibility}" />
                                         <ui:Button
                                             Margin="0,0,8,6"
-                                            Click="OnOpenFolderClick"
+                                            Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"
                                             Content="Open folder" />
                                     </WrapPanel>
 
@@ -161,7 +186,7 @@
                                     <Border
                                         Height="1"
                                         Margin="0,4,0,8"
-                                        Background="{DynamicResource ControlStrokeColorDefaultBrush}" />
+                                        Background="{DynamicResource DividerStrokeColorDefaultBrush}" />
 
                                     <!--  Start with Windows  -->
                                     <Grid>
@@ -181,14 +206,15 @@
                                             Grid.Column="1"
                                             Margin="12,0,0,0"
                                             VerticalAlignment="Center"
-                                            Click="OnAutostartClick"
+                                            Command="{Binding DataContext.ToggleAutostartCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"
                                             IsChecked="{Binding IsAutostart, Mode=OneWay}" />
                                     </Grid>
 
                                     <Border
                                         Height="1"
                                         Margin="0,8,0,8"
-                                        Background="{DynamicResource ControlStrokeColorDefaultBrush}" />
+                                        Background="{DynamicResource DividerStrokeColorDefaultBrush}" />
 
                                     <!--  Configuration  -->
                                     <TextBlock FontWeight="SemiBold" Text="Configuration" />
@@ -201,13 +227,15 @@
                                     <WrapPanel>
                                         <ui:Button
                                             Margin="0,0,8,6"
-                                            Click="OnBackupClick"
+                                            Command="{Binding DataContext.BackupCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"
                                             Content="Save"
                                             Icon="{ui:SymbolIcon Save24}"
                                             ToolTip="Copies the current configuration into the WinTune data" />
                                         <ui:Button
                                             Margin="0,0,8,6"
-                                            Click="OnRestoreClick"
+                                            Command="{Binding DataContext.RestoreCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"
                                             Content="Restore"
                                             Icon="{ui:SymbolIcon History24}"
                                             IsEnabled="{Binding CanRestore}"
@@ -231,7 +259,8 @@
                                                     <ui:Button
                                                         Margin="0,0,6,6"
                                                         Padding="10,4"
-                                                        Click="OnProfileClick"
+                                                        Command="{Binding DataContext.ActivateProfileCommand, RelativeSource={RelativeSource AncestorType=ItemsControl, AncestorLevel=2}}"
+                                                        CommandParameter="{Binding}"
                                                         Content="{Binding Name}"
                                                         ToolTip="{Binding FilePath}" />
                                                 </DataTemplate>
