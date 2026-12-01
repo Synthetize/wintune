@@ -2,7 +2,7 @@
 
 A simple, AI vibe-coded program I made to speed up all the tweaks and settings I use on Windows.
 
-It is a small WPF app (C# / .NET 10, [WPF UI](https://github.com/lepoco/wpfui)) that lets you see, apply and undo Windows optimizations from one place, and reinstall your usual apps after a fresh setup. It always runs as administrator, because it changes system settings. Use it at your own risk: create a restore point first (there is a button for that).
+It is a small WPF app (C# / .NET 10, [WPF UI](https://github.com/lepoco/wpfui)) that lets you see, apply and undo Windows optimizations from one place, reinstall your usual apps after a fresh setup, and configure a Logitech mouse without G HUB. It follows the Windows 11 look (Mica, Fluent icons, light and dark theme) and always runs as administrator, because it changes system settings. Use it at your own risk: create a restore point first (there is a button for that).
 
 ## Build and run
 
@@ -12,17 +12,26 @@ Double-click `build.bat`. The script:
 2. builds the program into `dist\WinTune.exe` (a single self-contained file, nothing else to install);
 3. writes the result to `build.log`.
 
+While developing, `auto-build.bat` watches `src` and rebuilds on every change: it closes WinTune if it is open, retries if the exe is still locked, and writes the result to `build-status.txt` and `build.log`.
+
 ## Features
 
-- **Overview**: profile and differences, system checks (RAM profile, display refresh rate, activation, Secure Boot and TPM, TRIM, disk health, BIOS), storage cards per drive, temperatures, manual reminders, OC notes, start with Windows, minimize to tray on close.
-- **Optimizations**: gaming and performance, privacy and telemetry, File Explorer, taskbar and Start, appearance and accessibility, power, system, network, browser, services (safe and aggressive lists). Compact switches, category filter, "Apply recommended", one-time actions.
-- **Apps**: apps by category, install/uninstall with winget, search as you type, detect installed apps, update apps (with background update notifications), remove preinstalled apps, startup programs.
-- **Tools**: FanControl, RivaTuner Statistics Server, SpaceSniffer, LibreHardwareMonitor and more (install, start with Windows, save/restore configuration, switch profiles on the fly).
-- **Sensors**: live temperatures, voltages, fan speeds and loads (LibreHardwareMonitorLib), before/after snapshots.
-- **Drivers**: detected hardware with links to the driver pages, automatic Windows Update drivers on/off (also timed).
-- **Updates**: Windows Update modes (on, notify only, paused, off).
-- **Diagnostics**: crash and instability events by category, dump files, Windows tools, sfc and DISM checks.
-- **Utilities**: timed shutdown, restore point, profile (save, export, import), disk cleanup.
+The side menu groups the pages by goal. Every change shows an undo notice for a few seconds, and the search box in the title bar (Ctrl+F) finds optimizations, pages and functions: choosing an optimization opens its page and highlights it.
+
+- **Home**: profile state and differences, quick actions, system checks (RAM profile, display refresh rate, activation, Secure Boot and TPM, TRIM, disk health, BIOS, temperatures, temporary files, app updates), storage per drive, manual reminders, OC notes, timed shutdown and disk cleanup.
+- **Performance**, **Privacy & security**, **Personalization**: optimizations as cards with the current state, risk and restart badges and technical details (registry keys, services, commands). Filters (on, off, not as recommended, caution and advanced), "Apply recommended" with an optional restore point, one-time actions (temporary files, Windows cleanup, widgets, OneDrive).
+- **Apps**
+  - *Updates*: app updates with winget, ignored updates, a daily notification with the available updates (also with WinTune closed).
+  - *Install*: your apps by category, search as you type, detect installed apps, custom install folders.
+  - *Uninstall*, *Preinstalled*, *Startup*: installed programs, preinstalled Store apps, startup programs.
+  - *Tools*: FanControl, RivaTuner Statistics Server, SpaceSniffer, LibreHardwareMonitor and more (install, start with Windows, save/restore configuration, switch profiles on the fly).
+- **Updates & drivers**: Windows Update modes (on, notify only, paused, off, with expiry), driver updates from Windows Update, manufacturer pages of the detected hardware, automatic drivers on/off (also timed).
+- **Devices**
+  - *Mouse* (Logitech HID++, tested with the G Pro X Superlight 2): DPI and report rate, software or onboard mode, saving to the onboard profiles, button remapping on a mouse drawing (functions, keyboard keys, shortcuts, media, macros), macros with recording, software profiles that switch by themselves when chosen apps are running.
+  - *Keyboard*: accented letters and other characters with a trigger key, keeping your layout.
+- **Monitoring**: live sensors (LibreHardwareMonitorLib) with before/after snapshots; crash and instability events, dump files, sfc and DISM.
+- **History & restore**: log of every change with a restore button, restore points, profile (save, export, import).
+- **Settings**: theme, start with Windows, keep running in the notification area, WinTune updates.
 
 ## Credits
 
@@ -34,9 +43,11 @@ Mouse page: Logitech HID++ protocol, documented by [Solaar](https://github.com/p
 
 Sensors: [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) (MPL-2.0).
 
+MVVM commands: [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) (MIT).
+
 ## Releases and self-update
 
-Pushing a tag such as `v1.2.0` runs the workflow in `.github/workflows/release.yml`: it builds `WinTune.exe`, computes its SHA-256 and publishes both in a GitHub release. WinTune can look for the latest release (Overview, "Check for WinTune updates"), verify the hash and replace itself. The version of the build is the tag without the `v`.
+Pushing a tag such as `v1.2.0` runs the workflow in `.github/workflows/release.yml`: it builds `WinTune.exe`, computes its SHA-256 and publishes both in a GitHub release. WinTune can look for the latest release (Settings, "WinTune updates"), verify the hash and replace itself. The version of the build is the tag without the `v`.
 
 ```
 git tag v1.2.0
@@ -47,11 +58,12 @@ git push origin v1.2.0
 
 Folder `%AppData%\WinTune`:
 
-- `profile.json`: the profile;
+- `profile.json`: the profile (optimizations, apps, reminders, OC notes, ignored updates, driver links);
 - `changes.log`: log of every change applied;
 - `errors.log`: unexpected errors, if any;
 - `original-services.json`: original start type of the services that were disabled, so they can be restored as they were;
-- `settings.json`, `notifications.json`: app settings and update-notification state.
+- `settings.json`: app settings, mouse software profiles and macros, keyboard shortcuts;
+- `notifications.json`: update-notification state.
 
 ## Code layout
 
@@ -61,9 +73,12 @@ Everything is in `src\WinTune`:
 - `Core\Tweak.cs`, `Core\TweakEngine.cs`: model and application of the optimizations.
 - `Core\ProfileService.cs`: profile and comparison with the current state.
 - `Core\WingetService.cs`, `Core\AppxService.cs`, `Core\StartupService.cs`, `Core\ServiceUtil.cs`: winget, preinstalled apps, startup, services.
+- `Core\LogitechService.cs`, `Core\LogitechButtons.cs`, `Core\MouseButtonService.cs`, `Core\MouseProfileService.cs`: mouse over HID++, button actions, software remapping and macros, per-app profiles.
 - `Core\SensorService.cs`, `Core\BackgroundUpdates.cs`, `TrayService.cs`: sensors, background update checks, tray icon.
 - `Core\RestorePointService.cs`, `Core\ShutdownService.cs`, `Core\PowerUtil.cs`, `Core\ExplorerUtil.cs`: system functions.
-- `ViewModels`, `Views\Pages`: user interface (WPF with WPF UI).
+- `ViewModels`: one view model per page (`ViewModels\Pages`, `ViewModels\Apps` for the Apps tabs) with the logic and the commands.
+- `Views\Pages`: the pages in XAML; the code-behind only creates the view model and handles what needs the visual tree.
+- `Views\SearchIndex.cs`, `Views\Notices.cs`, `Views\Dialogs.cs`: global search, undo notices, dialogs.
 
 ## License
 

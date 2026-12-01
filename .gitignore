@@ -4,6 +4,7 @@ obj/
 dist/
 publish/
 build.log
+build-status.txt
 *.exe
 *.dll
 *.pdb
