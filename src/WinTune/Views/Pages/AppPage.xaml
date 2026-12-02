@@ -814,7 +814,7 @@
                             Margin="0,2,0,8"
                             FontTypography="Caption"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Programs that start with Windows. Turning them off here is the same as doing it from Task Manager. Store apps are managed from Windows Settings."
+                            Text="Programs that start with Windows: registry, Startup folders, Store apps and scheduled tasks that run at sign-in. Turning them off here is the same as doing it from Task Manager; scheduled tasks are disabled in Task Scheduler."
                             TextWrapping="Wrap" />
                         <TextBlock
                             x:Name="StartupStatusText"
@@ -869,7 +869,8 @@
                                             <ui:ToggleSwitch
                                                 Grid.Column="2"
                                                 VerticalAlignment="Center"
-                                                IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
+                                                IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                                                IsEnabled="{Binding CanChange}" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>

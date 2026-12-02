@@ -56,16 +56,36 @@ public sealed partial class LogitechPageViewModel : ObservableObject
 
     public Visibility ScanningVisibility => _scanning ? Visibility.Visible : Visibility.Collapsed;
 
-    /// <summary>The first time the page opens the devices are searched.</summary>
+    // The window came back from the notification area while another page was open: search again when this page opens.
+    private bool _stale;
+
+    /// <summary>The first time the page opens the devices are searched (and again after the window comes back from the notification area).</summary>
     public async Task EnsureScannedAsync()
     {
-        if (!_scanned)
+        if (!_scanned || _stale)
         {
             _scanned = true;
+            _stale = false;
             await ScanAsync();
         }
     }
 
+    /// <summary>The window came back from the notification area: search again if visible, otherwise the next time the page opens.</summary>
+    public async Task OnWindowReshownAsync(bool visible)
+    {
+        if (!visible)
+        {
+            _stale = true;
+            return;
+        }
+
+        await ScanAsync();
+    }
+
+    /// <summary>
+    /// Searches the devices. The cards already shown stay on screen during the search
+    /// and are replaced when it ends, so coming back to the page does not show an empty list.
+    /// </summary>
     [RelayCommand]
     private async Task ScanAsync()
     {
@@ -76,12 +96,17 @@ public sealed partial class LogitechPageViewModel : ObservableObject
 
         _scanning = true;
         Raise(nameof(ScanningVisibility));
-        ScanStatus = "Searching for Logitech devices...";
-        Rows.Clear();
+
+        bool quiet = Rows.Count > 0;
+        if (!quiet)
+        {
+            ScanStatus = "Searching for Logitech devices...";
+        }
 
         try
         {
             List<LogitechDevice> devices = await LogitechService.ScanAsync();
+            Rows.Clear();
             foreach (LogitechDevice device in devices)
             {
                 var row = new LogitechRowViewModel(device);

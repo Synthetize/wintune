@@ -88,6 +88,19 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         };
     }
 
+    /// <summary>The X with "Minimize on close" on hides the window instead of closing it (the pages keep their state).</summary>
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (!App.IsExiting && AppSettings.Current.HideOnClose)
+        {
+            e.Cancel = true;
+            App.HideMainWindow(this);
+            return;
+        }
+
+        base.OnClosing(e);
+    }
+
     private void ShowResults(System.Collections.Generic.List<Views.SearchItem> results)
     {
         SearchBox.ItemsSource = results;

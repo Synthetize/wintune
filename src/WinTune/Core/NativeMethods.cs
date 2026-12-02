@@ -169,4 +169,8 @@ internal static class NativeMethods
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool GetPhysicallyInstalledSystemMemory(out long totalMemoryInKilobytes);
+
+    /// <summary>Resolves an indirect string such as "@{Package?ms-resource://...}" (names of Store apps).</summary>
+    [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)]
+    internal static extern int SHLoadIndirectString(string pszSource, System.Text.StringBuilder pszOutBuf, int cchOutBuf, IntPtr ppvReserved);
 }

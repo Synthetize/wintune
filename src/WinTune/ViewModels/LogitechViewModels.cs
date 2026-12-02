@@ -498,9 +498,12 @@ public sealed partial class MacroEditorViewModel : ObservableObject
         "Press a key", "Hold down a key", "Release a key", "Wait", "Type text", "Mouse click", "Hold down a mouse button", "Release a mouse button",
     };
 
-    public static readonly string[] Modes = { "Once", "WhileHeld", "Toggle" };
+    public static readonly string[] Modes = { "Once", "WhileHeld", "Toggle", "Hold" };
 
-    public List<string> ModeNames { get; } = new() { "Play once", "Repeat while the button is held", "Repeat until pressed again" };
+    public List<string> ModeNames { get; } = new()
+    {
+        "Play once", "Repeat while the button is held", "Repeat until pressed again", "Keep held while the button is held",
+    };
 
     public List<string> KeyChoices { get; } = LogitechButtons.Keys.Select(k => k.Name).ToList();
 

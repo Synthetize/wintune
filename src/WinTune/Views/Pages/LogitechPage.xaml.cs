@@ -18,6 +18,9 @@ public partial class LogitechPage : Page
     {
         InitializeComponent();
         DataContext = _vm;
+
+        // Back from the notification area: the cards stay as they were and the devices are searched again in the background.
+        App.WindowReshown += () => _ = _vm.OnWindowReshownAsync(IsVisible);
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e) => await _vm.EnsureScannedAsync();

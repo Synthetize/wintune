@@ -63,11 +63,28 @@ public sealed partial class OverviewPageViewModel : ObservableObject
         RefreshProfileState();
         LoadRemindersAndNotes();
 
-        if (!_checksLoaded)
+        if (!_checksLoaded || _stale)
         {
             _checksLoaded = true;
+            _stale = false;
             await RunChecksAsync();
         }
+    }
+
+    // The window came back from the notification area while another page was open: checks again when Home is opened.
+    private bool _stale;
+
+    /// <summary>The window came back from the notification area: checks again if visible, otherwise the next time Home opens.</summary>
+    public async Task OnWindowReshownAsync(bool visible)
+    {
+        if (!visible)
+        {
+            _stale = true;
+            return;
+        }
+
+        RefreshProfileState();
+        await RunChecksAsync();
     }
 
     [RelayCommand]
@@ -291,6 +308,10 @@ public sealed partial class OverviewPageViewModel : ObservableObject
         Raise(nameof(ChecksBusyVisibility));
     }
 
+    /// <summary>
+    /// Runs all the checks. The first time the tiles appear one group at a time; when tiles are already shown
+    /// (coming back from the notification area, Refresh) they stay on screen and are replaced only when the new results are ready.
+    /// </summary>
     private async Task RunChecksAsync()
     {
         if (_checksRunning)
@@ -300,6 +321,10 @@ public sealed partial class OverviewPageViewModel : ObservableObject
 
         SetChecksRunning(true);
 
+        // Tiles already on screen: keep them until the new ones are ready.
+        bool quiet = Checks.Count > 0;
+        CheckTileViewModel? previousUpdates = Checks.LastOrDefault(t => t.Title == UpdatesTitle);
+
         try
         {
             LoadDrives();
@@ -307,41 +332,63 @@ public sealed partial class OverviewPageViewModel : ObservableObject
             // The displays are read right away; the other checks take a few seconds.
             List<CheckTileViewModel> displayTiles = BuildDisplayTiles();
 
-            Checks.Clear();
-            foreach (CheckTileViewModel tile in displayTiles)
+            if (!quiet)
             {
-                Checks.Add(tile);
+                ShowTiles(displayTiles);
             }
 
             List<CheckResult> results = await SystemChecks.RunAsync();
 
-            Checks.Clear();
+            var fresh = new List<CheckTileViewModel>();
             for (int i = 0; i < results.Count; i++)
             {
-                Checks.Add(new CheckTileViewModel(results[i]));
+                fresh.Add(new CheckTileViewModel(results[i]));
 
                 // The displays come right after the RAM, which is the first check.
                 if (i == 0)
                 {
-                    foreach (CheckTileViewModel tile in displayTiles)
-                    {
-                        Checks.Add(tile);
-                    }
+                    fresh.AddRange(displayTiles);
                 }
             }
 
-            Checks.Add(await BuildSensorsTileAsync());
-            Checks.Add(await BuildTempTileAsync());
+            if (!quiet)
+            {
+                ShowTiles(fresh);
+            }
 
-            // The app updates check needs winget and a few seconds: it appears last.
-            var updatesTile = new CheckTileViewModel(
-                new CheckResult("App updates", CheckLevel.Info, "Checking...", "Looking for app updates with winget."),
+            CheckTileViewModel sensors = await BuildSensorsTileAsync();
+            fresh.Add(sensors);
+            if (!quiet)
+            {
+                Checks.Add(sensors);
+            }
+
+            CheckTileViewModel temp = await BuildTempTileAsync();
+            fresh.Add(temp);
+            if (!quiet)
+            {
+                Checks.Add(temp);
+            }
+
+            // The app updates check needs winget and a few seconds: until it answers, the previous result
+            // (or "Checking...") is shown.
+            CheckTileViewModel updatesTile = previousUpdates ?? new CheckTileViewModel(
+                new CheckResult(UpdatesTitle, CheckLevel.Info, "Checking...", "Looking for app updates with winget."),
                 "", null, typeof(AppPage));
-            Checks.Add(updatesTile);
-            int updatesIndex = Checks.Count - 1;
+            fresh.Add(updatesTile);
+
+            if (quiet)
+            {
+                ShowTiles(fresh);
+            }
+            else
+            {
+                Checks.Add(updatesTile);
+            }
 
             CheckTileViewModel finalTile = await BuildUpdatesTileAsync();
-            if (updatesIndex < Checks.Count && ReferenceEquals(Checks[updatesIndex], updatesTile))
+            int updatesIndex = Checks.IndexOf(updatesTile);
+            if (updatesIndex >= 0)
             {
                 Checks[updatesIndex] = finalTile;
             }
@@ -356,9 +403,21 @@ public sealed partial class OverviewPageViewModel : ObservableObject
         }
     }
 
+    private const string UpdatesTitle = "App updates";
+
+    private void ShowTiles(List<CheckTileViewModel> tiles)
+    {
+        Checks.Clear();
+        foreach (CheckTileViewModel tile in tiles)
+        {
+            Checks.Add(tile);
+        }
+    }
+
     private void LoadDrives()
     {
-        Drives.Clear();
+        // Read first and shown all together, so the drives do not disappear for a moment.
+        var drives = new List<DriveTileViewModel>();
 
         try
         {
@@ -379,12 +438,18 @@ public sealed partial class OverviewPageViewModel : ObservableObject
                     // Label not readable: the generic name is used.
                 }
 
-                Drives.Add(new DriveTileViewModel("(" + d.Name.TrimEnd('\\') + ")", label, d.AvailableFreeSpace, d.TotalSize));
+                drives.Add(new DriveTileViewModel("(" + d.Name.TrimEnd('\\') + ")", label, d.AvailableFreeSpace, d.TotalSize));
             }
         }
         catch (Exception)
         {
             // No readable drive: the section stays empty.
+        }
+
+        Drives.Clear();
+        foreach (DriveTileViewModel drive in drives)
+        {
+            Drives.Add(drive);
         }
     }
 
@@ -511,7 +576,7 @@ public sealed partial class OverviewPageViewModel : ObservableObject
 
     private static async Task<CheckTileViewModel> BuildUpdatesTileAsync()
     {
-        const string title = "App updates";
+        const string title = UpdatesTitle;
 
         try
         {

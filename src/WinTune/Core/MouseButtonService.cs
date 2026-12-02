@@ -267,7 +267,7 @@ public static class MouseButtonService
 
     // ---- Macros ------------------------------------------------------------------------------------------------
 
-    /// <summary>Starts or stops the macro of a button following its mode (once, while held, toggle).</summary>
+    /// <summary>Starts or stops the macro of a button following its mode (once, while held, toggle, hold).</summary>
     private static void Macro(int index, MouseMacro macro, bool down)
     {
         lock (Running)
@@ -276,6 +276,18 @@ public static class MouseButtonService
             bool running = Running[index] is not null;
             switch (macro.Mode)
             {
+                case "Hold":
+                    // Plays the steps once on press; the keys and buttons they hold down stay down until the button is released.
+                    if (down && !running)
+                    {
+                        Launch(index, macro, repeat: false, whileHeld: false, holdUntilRelease: true);
+                    }
+                    else if (!down && running)
+                    {
+                        Running[index]!.Cancel();
+                    }
+
+                    break;
                 case "WhileHeld":
                     if (down && !running)
                     {
@@ -308,7 +320,7 @@ public static class MouseButtonService
         }
     }
 
-    private static void Launch(int index, MouseMacro macro, bool repeat, bool whileHeld)
+    private static void Launch(int index, MouseMacro macro, bool repeat, bool whileHeld, bool holdUntilRelease = false)
     {
         var cts = new CancellationTokenSource();
         Running[index] = cts;
@@ -319,8 +331,8 @@ public static class MouseButtonService
             {
                 do
                 {
-                    PlaySteps(steps, cts.Token);
-                    if (steps.All(s => s.Kind != "Delay"))
+                    PlaySteps(steps, cts.Token, holdUntilRelease);
+                    if (!holdUntilRelease && steps.All(s => s.Kind != "Delay"))
                     {
                         // Without any pause a repeating macro would flood the system.
                         cts.Token.WaitHandle.WaitOne(30);
@@ -357,8 +369,11 @@ public static class MouseButtonService
         }
     }
 
-    /// <summary>Plays the steps once. Keys and buttons still held at the end are released.</summary>
-    public static void PlaySteps(IReadOnlyList<MacroStep> steps, CancellationToken token)
+    /// <summary>
+    /// Plays the steps once. Keys and buttons still held at the end are released;
+    /// with <paramref name="holdUntilCancel"/> they are released only when the macro is stopped (button released).
+    /// </summary>
+    public static void PlaySteps(IReadOnlyList<MacroStep> steps, CancellationToken token, bool holdUntilCancel = false)
     {
         var keysDown = new List<byte>();
         var buttonsDown = new List<int>();
@@ -406,6 +421,11 @@ public static class MouseButtonService
                         buttonsDown.Remove(step.Button);
                         break;
                 }
+            }
+
+            if (holdUntilCancel && !token.IsCancellationRequested)
+            {
+                token.WaitHandle.WaitOne();
             }
         }
         finally

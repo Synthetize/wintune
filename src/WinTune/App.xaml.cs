@@ -57,7 +57,7 @@ public partial class App : Application
         base.OnStartup(e);
 
         // The app does not exit by itself when the window closes: with the notification-area icon
-        // WinTune keeps running without a window (and with almost no memory). When needed, OnMainWindowClosed exits.
+        // WinTune keeps running with the window hidden (see HideMainWindow). When needed, OnMainWindowClosed exits.
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
         SessionEnding += (_, _) => IsExiting = true;
@@ -90,8 +90,14 @@ public partial class App : Application
     private static MainWindow? _window;
 
     /// <summary>
-    /// Shows the window: creates it if it does not exist (with the notification-area icon the window is really closed,
-    /// to free memory) or brings it to the front.
+    /// The window was hidden in the notification area and is shown again. The pages still show what they had;
+    /// the visible one checks again in the background, the others when they are opened.
+    /// </summary>
+    public static event Action? WindowReshown;
+
+    /// <summary>
+    /// Shows the window: creates it if it does not exist, shows it again if it was hidden in the notification area,
+    /// or brings it to the front.
     /// </summary>
     public static void ShowMainWindow(bool openApps = false, bool startMinimized = false)
     {
@@ -111,6 +117,14 @@ public partial class App : Application
                 return;
             }
 
+            if (!_window.IsVisible)
+            {
+                _window.Show();
+
+                // Raised once the window is on screen, so the pages know whether they are the visible one.
+                app.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => WindowReshown?.Invoke()));
+            }
+
             if (_window.WindowState == WindowState.Minimized)
             {
                 _window.WindowState = WindowState.Normal;
@@ -128,7 +142,22 @@ public partial class App : Application
         });
     }
 
-    // The window has closed: either exit, or stay in the notification area and free the memory.
+    /// <summary>
+    /// The X with "Minimize on close": the window is hidden, not destroyed, so reopening it shows at once what it had.
+    /// The memory it is not using is given back to Windows and the sensors are closed.
+    /// </summary>
+    public static void HideMainWindow(MainWindow window)
+    {
+        window.Hide();
+
+        TrayService.Enable();
+        TrayService.ShowHideHint();
+
+        _ = Task.Run(SensorService.Reset);
+        MemoryTrimmer.TrimSoon();
+    }
+
+    // The window has really closed (exit, or "Minimize on close" off): either exit, or stay in the notification area.
     private static void OnMainWindowClosed(MainWindow window)
     {
         if (ReferenceEquals(_window, window))

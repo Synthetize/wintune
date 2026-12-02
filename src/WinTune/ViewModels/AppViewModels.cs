@@ -412,9 +412,21 @@ public sealed class StartupRowViewModel : ObservableObject
     public StartupRowViewModel(StartupEntry entry)
     {
         _entry = entry;
-        _isEnabled = StartupService.IsEnabled(entry);
+        try
+        {
+            _isEnabled = StartupService.IsEnabled(entry);
+            CanChange = StartupService.CanChange(entry);
+        }
+        catch
+        {
+            CanChange = false;
+        }
+
         Icon = IconUtil.ForCommand(entry.Command);
     }
+
+    /// <summary>False when a group policy decides the state: the switch is shown but cannot be moved.</summary>
+    public bool CanChange { get; }
 
     /// <summary>Icon of the program, or null if it cannot be obtained.</summary>
     public ImageSource? Icon { get; }
@@ -428,7 +440,7 @@ public sealed class StartupRowViewModel : ObservableObject
 
     public string Source => _entry.Source;
 
-    public string StateText => _isEnabled ? "Enabled" : "Disabled";
+    public string StateText => !CanChange ? (_isEnabled ? "Enabled (policy)" : "Disabled (policy)") : _isEnabled ? "Enabled" : "Disabled";
 
     public bool IsEnabled
     {

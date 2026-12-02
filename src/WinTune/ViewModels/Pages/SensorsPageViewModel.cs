@@ -103,8 +103,9 @@ public sealed partial class SensorsPageViewModel : PageViewModel
 
     private async Task ReadAsync()
     {
-        // With the window minimized the sensors are not read: nobody is looking at them.
-        if (_reading || _busy || Application.Current?.MainWindow?.WindowState == WindowState.Minimized)
+        // With the window minimized or hidden in the notification area the sensors are not read: nobody is looking at them.
+        if (_reading || _busy
+            || Application.Current?.MainWindow is Window { } main && (main.WindowState == WindowState.Minimized || !main.IsVisible))
         {
             return;
         }

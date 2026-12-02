@@ -20,6 +20,9 @@ public partial class OverviewPage : Page
         UtilitiesFrame.Content = utilities;
 
         _vm.ShowUtilitiesRequested += () => UtilitiesFrame.BringIntoView();
+
+        // Back from the notification area: the tiles stay as they were and are checked again in the background.
+        App.WindowReshown += () => _ = _vm.OnWindowReshownAsync(IsVisible);
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e) => await _vm.LoadAsync();
