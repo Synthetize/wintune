@@ -331,10 +331,17 @@ public static class LogitechButtons
             ("Insert", 0x49), ("Home", 0x4A), ("Page up", 0x4B), ("Delete", 0x4C), ("End", 0x4D), ("Page down", 0x4E),
             ("Right arrow", 0x4F), ("Left arrow", 0x50), ("Down arrow", 0x51), ("Up arrow", 0x52), ("Print screen", 0x46),
             ("`", 0x35), ("-", 0x2D), ("=", 0x2E), ("[", 0x2F), ("]", 0x30), ("\\", 0x31), (";", 0x33), ("'", 0x34),
-            (",", 0x36), (".", 0x37), ("/", 0x38), ("Caps lock", 0x39), ("Pause", 0x48),
+            (",", 0x36), (".", 0x37), ("/", 0x38), ("Caps lock", 0x39), ("Pause", 0x48), ("Scroll lock", 0x47),
+            ("Menu", 0x65), ("Num lock", 0x53), ("Num /", 0x54), ("Num *", 0x55), ("Num -", 0x56), ("Num +", 0x57),
+            ("Num 0", 0x62), ("Num .", 0x63),
             ("Left Ctrl", 0xE0), ("Left Shift", 0xE1), ("Left Alt", 0xE2), ("Left Windows", 0xE3),
             ("Right Ctrl", 0xE4), ("Right Shift", 0xE5), ("Right Alt", 0xE6), ("Right Windows", 0xE7),
         });
+        for (int i = 1; i <= 9; i++)
+        {
+            keys.Add(("Num " + i, (byte)(0x59 + i - 1)));
+        }
+
         for (int i = 13; i <= 24; i++)
         {
             keys.Add(("F" + i, (byte)(0x68 + i - 13)));

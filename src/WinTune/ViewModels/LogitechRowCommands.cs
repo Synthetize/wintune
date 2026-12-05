@@ -18,6 +18,7 @@ public sealed partial class LogitechRowViewModel
         {
             ButtonStatus = "";
             SelectButton(value);
+            RequestEdit();
         }
     }
 

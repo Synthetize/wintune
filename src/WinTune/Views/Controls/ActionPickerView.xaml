@@ -1,0 +1,133 @@
+<UserControl
+    x:Class="WinTune.Views.Controls.ActionPickerView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    MinWidth="680"
+    Loaded="OnLoaded">
+    <!--
+        Picker of the new action of a mouse button or a keyboard key, shown in a dialog.
+        DataContext: LogitechRowViewModel (mouse) or KeyRemapViewModel (keyboard), which share the property and command names.
+    -->
+    <UserControl.Resources>
+        <ItemsPanelTemplate x:Key="WrapPanelTemplate">
+            <WrapPanel />
+        </ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="HorizontalPanelTemplate">
+            <StackPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+        <DataTemplate x:Key="ActionItemTemplate">
+            <ui:Button
+                Margin="0,0,6,6"
+                Command="{Binding DataContext.ChooseActionItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                CommandParameter="{Binding}"
+                Content="{Binding Name}" />
+        </DataTemplate>
+        <DataTemplate x:Key="KeyCapTemplate">
+            <ui:Button
+                Width="{Binding Width}"
+                Height="34"
+                Margin="0,0,3,3"
+                Padding="0"
+                Command="{Binding DataContext.ChooseKeyCapCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                CommandParameter="{Binding}"
+                Content="{Binding Name}" />
+        </DataTemplate>
+        <DataTemplate x:Key="KeyRowTemplate">
+            <ItemsControl
+                ItemTemplate="{StaticResource KeyCapTemplate}"
+                ItemsPanel="{StaticResource HorizontalPanelTemplate}"
+                ItemsSource="{Binding}" />
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <TextBlock
+            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+            Text="{Binding EditorInfo}"
+            TextWrapping="Wrap" />
+        <TabControl x:Name="Tabs" Margin="0,10,0,8">
+            <TabItem Header="Functions">
+                <StackPanel Margin="0,4,0,4">
+                    <TextBlock Margin="0,6,0,4" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Mouse buttons" />
+                    <ItemsControl
+                        ItemTemplate="{StaticResource ActionItemTemplate}"
+                        ItemsPanel="{StaticResource WrapPanelTemplate}"
+                        ItemsSource="{Binding MouseItems}" />
+                    <TextBlock Margin="0,6,0,4" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="DPI and profiles of the Logitech mouse" />
+                    <ItemsControl
+                        ItemTemplate="{StaticResource ActionItemTemplate}"
+                        ItemsPanel="{StaticResource WrapPanelTemplate}"
+                        ItemsSource="{Binding SpecialItems}" />
+                    <TextBlock Margin="0,6,0,4" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Other" />
+                    <ItemsControl
+                        ItemTemplate="{StaticResource ActionItemTemplate}"
+                        ItemsPanel="{StaticResource WrapPanelTemplate}"
+                        ItemsSource="{Binding DisabledItems}" />
+                </StackPanel>
+            </TabItem>
+            <TabItem x:Name="KeyboardTab" Header="Keyboard">
+                <StackPanel Margin="0,8,0,4">
+                    <WrapPanel Margin="0,0,0,8">
+                        <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" Text="Hold together with:" />
+                        <CheckBox Margin="0,0,12,0" Content="Ctrl" IsChecked="{Binding Ctrl, Mode=TwoWay}" />
+                        <CheckBox Margin="0,0,12,0" Content="Shift" IsChecked="{Binding Shift, Mode=TwoWay}" />
+                        <CheckBox Margin="0,0,12,0" Content="Alt" IsChecked="{Binding Alt, Mode=TwoWay}" />
+                        <CheckBox Content="Windows" IsChecked="{Binding Win, Mode=TwoWay}" />
+                    </WrapPanel>
+                    <ItemsControl ItemTemplate="{StaticResource KeyRowTemplate}" ItemsSource="{Binding KeyboardRows}" />
+                </StackPanel>
+            </TabItem>
+            <TabItem Header="Shortcuts">
+                <StackPanel Margin="0,4,0,4">
+                    <TextBlock Margin="0,6,0,4" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Common Windows shortcuts (one click each)" />
+                    <ItemsControl
+                        ItemTemplate="{StaticResource ActionItemTemplate}"
+                        ItemsPanel="{StaticResource WrapPanelTemplate}"
+                        ItemsSource="{Binding ShortcutItems}" />
+                </StackPanel>
+            </TabItem>
+            <TabItem Header="Media">
+                <StackPanel Margin="0,4,0,4">
+                    <TextBlock Margin="0,6,0,4" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Media, browser and system keys" />
+                    <ItemsControl
+                        ItemTemplate="{StaticResource ActionItemTemplate}"
+                        ItemsPanel="{StaticResource WrapPanelTemplate}"
+                        ItemsSource="{Binding MediaItems}" />
+                </StackPanel>
+            </TabItem>
+            <TabItem Header="Macros">
+                <StackPanel Margin="0,8,0,8">
+                    <TextBlock
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="No macros yet."
+                        TextWrapping="Wrap"
+                        Visibility="{Binding NoMacrosVisibility}" />
+                    <ItemsControl ItemsPanel="{StaticResource WrapPanelTemplate}" ItemsSource="{Binding MacroItems}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <ui:Button
+                                    Margin="0,0,6,6"
+                                    Command="{Binding DataContext.ChooseMacroItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Content="{Binding Name}"
+                                    Icon="{ui:SymbolIcon Record24}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ui:Button
+                        Margin="0,4,0,6"
+                        Click="OnOpenMacrosClick"
+                        Content="Create or edit macros"
+                        Icon="{ui:SymbolIcon Open24}" />
+                    <TextBlock
+                        FontSize="12"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding MacroNote}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+        <TextBlock FontWeight="SemiBold" Text="{Binding PendingText}" TextWrapping="Wrap" />
+    </StackPanel>
+</UserControl>

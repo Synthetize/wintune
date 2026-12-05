@@ -222,8 +222,20 @@ public static class MouseProfileService
         return ok;
     }
 
-    private static HashSet<string> RunningNames()
+    private static HashSet<string> _runningCache = new(StringComparer.OrdinalIgnoreCase);
+    private static DateTime _runningRead = DateTime.MinValue;
+
+    /// <summary>Names of the running processes; read at most once a second (shared with the keyboard profiles).</summary>
+    internal static HashSet<string> RunningNames()
     {
+        lock (TimerGate)
+        {
+            if (DateTime.UtcNow - _runningRead < TimeSpan.FromSeconds(1))
+            {
+                return _runningCache;
+            }
+        }
+
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (Process p in Process.GetProcesses())
         {
@@ -239,6 +251,12 @@ public static class MouseProfileService
             {
                 p.Dispose();
             }
+        }
+
+        lock (TimerGate)
+        {
+            _runningCache = names;
+            _runningRead = DateTime.UtcNow;
         }
 
         return names;

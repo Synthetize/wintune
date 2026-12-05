@@ -140,8 +140,35 @@ public sealed partial class LogitechRowViewModel : ObservableObject
         {
             _pendingText = value;
             Raise();
+            Raise(nameof(HasPending));
         }
     }
+
+    /// <summary>An action has been chosen in the editor: the dialog can write it.</summary>
+    public bool HasPending => _pending is not null || PendingMacroId is not null;
+
+    /// <summary>Text at the top of the editor dialog: what the button does now and where the change goes.</summary>
+    public string EditorInfo => _editIndex < 0 ? "" : "Now: " + _buttonTexts[_editIndex] + ".\n" + ButtonsModeText;
+
+
+    public string MacroNote => "In software mode every step works. In the mouse memory (Software mode off, or Save to onboard profile) a macro can hold only keys and pauses, and plays once.";
+
+    /// <summary>Raised when a button of the drawing is clicked: the page opens the editor dialog.</summary>
+    public static event Action<LogitechRowViewModel>? ButtonEditRequested;
+
+    /// <summary>The editor dialog was closed.</summary>
+    public void EndEdit()
+    {
+        _editIndex = -1;
+        _pending = null;
+        _pendingKey = 0;
+        PendingMacroId = null;
+        Raise(nameof(EditIndex));
+        Raise(nameof(EditorVisibility));
+        Raise(nameof(EditorTitle));
+    }
+
+    private void RequestEdit() => ButtonEditRequested?.Invoke(this);
 
     public bool Ctrl { get => _ctrl; set { _ctrl = value; Raise(); RebuildKey(); } }
 
@@ -328,12 +355,11 @@ public sealed partial class LogitechRowViewModel : ObservableObject
         _pending = null;
         _pendingKey = 0;
         PendingMacroId = null;
-        PendingText = _buttonTexts[index].Length > 1
-            ? "Now: " + _buttonTexts[index] + ". Choose a new action in one of the tabs."
-            : "Choose an action in one of the tabs.";
+        PendingText = "Choose the new action in one of the tabs.";
         Raise(nameof(EditIndex));
         Raise(nameof(EditorVisibility));
         Raise(nameof(EditorTitle));
+        Raise(nameof(EditorInfo));
     }
 
     /// <summary>An action chosen from a list (functions, shortcuts, media).</summary>
@@ -342,7 +368,7 @@ public sealed partial class LogitechRowViewModel : ObservableObject
         _pending = action;
         _pendingKey = 0;
         PendingMacroId = null;
-        PendingText = "New action: " + LogitechButtons.Describe(action) + ". Press \"Set button\" to write it.";
+        PendingText = "New action: " + LogitechButtons.Describe(action) + ".";
     }
 
     /// <summary>A key chosen on the drawn keyboard, together with the modifiers ticked above it.</summary>
@@ -362,7 +388,7 @@ public sealed partial class LogitechRowViewModel : ObservableObject
         byte mods = (byte)((_ctrl ? 1 : 0) | (_shift ? 2 : 0) | (_alt ? 4 : 0) | (_win ? 8 : 0));
         PendingMacroId = null;
         _pending = LogitechButtons.Key(mods, _pendingKey);
-        PendingText = "New action: " + LogitechButtons.Describe(_pending) + ". Press \"Set button\" to write it.";
+        PendingText = "New action: " + LogitechButtons.Describe(_pending) + ".";
     }
 
     /// <summary>The action chosen in the editor, as the 4 bytes stored in the profile (null: nothing chosen yet).</summary>
@@ -381,7 +407,7 @@ public sealed partial class LogitechRowViewModel : ObservableObject
         _pending = null;
         _pendingKey = 0;
         PendingMacroId = macro.Id;
-        PendingText = "New action: macro \"" + macro.Name + "\". Press \"Set button\" to write it.";
+        PendingText = "New action: macro \"" + macro.Name + "\".";
     }
 
     public void RefreshMacros()
@@ -480,6 +506,9 @@ public sealed record MacroStepRow(int Index, string Text);
 /// <summary>Editor of the macros (shared by all the mice).</summary>
 public sealed partial class MacroEditorViewModel : ObservableObject
 {
+    /// <summary>One editor for the whole app: the Mouse and Keyboard pages show the same macros.</summary>
+    public static MacroEditorViewModel Shared { get; } = new();
+
     private string _selectedName = "";
     private string _nameText = "";
     private int _kindIndex;

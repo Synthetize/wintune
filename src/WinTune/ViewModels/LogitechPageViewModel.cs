@@ -26,6 +26,9 @@ public sealed partial class LogitechPageViewModel : ObservableObject
             }
         };
 
+        // Device settings imported from a profile: the mice are read again the next time the page opens.
+        SettingsTransfer.DevicesImported += () => _stale = true;
+
         // When an app starts or closes and the software profile changes, the cards show it.
         MouseProfileService.ActiveChanged += () => Application.Current?.Dispatcher.BeginInvoke(() =>
         {
@@ -42,7 +45,8 @@ public sealed partial class LogitechPageViewModel : ObservableObject
 
     public ObservableCollection<LogitechRowViewModel> Rows { get; } = new();
 
-    public MacroEditorViewModel Macro { get; } = new();
+    /// <summary>The macro editor, shared with the Keyboard page.</summary>
+    public MacroEditorViewModel Macro => MacroEditorViewModel.Shared;
 
     public string ScanStatus
     {

@@ -73,8 +73,9 @@ public partial class App : Application
         // Removes the exe left by the previous self-update.
         SelfUpdateService.CleanupOldFile();
 
-        // Accented-letters shortcuts (only if turned on).
+        // Accented-letters shortcuts (only if turned on) and remapped keys of the keyboard profile in use.
         KeyboardService.Apply();
+        KeyboardProfileService.Refresh();
 
         // Mouse buttons changed in software mode.
         MouseButtonService.ApplyFromSettings();
@@ -218,12 +219,29 @@ public partial class App : Application
             // If the log cannot be written the message is still shown.
         }
 
-        MessageBox.Show(
-            "An error occurred:\n\n" + e.Exception.Message,
-            "WinTune",
-            MessageBoxButton.OK,
-            MessageBoxImage.Error);
-
         e.Handled = true;
+
+        // One message at a time: an error that repeats (for example while drawing a page) would otherwise open
+        // a new message inside the previous one, over and over, until the program runs out of stack.
+        if (_showingError)
+        {
+            return;
+        }
+
+        _showingError = true;
+        try
+        {
+            MessageBox.Show(
+                "An error occurred:\n\n" + e.Exception.Message,
+                "WinTune",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+        finally
+        {
+            _showingError = false;
+        }
     }
+
+    private static bool _showingError;
 }

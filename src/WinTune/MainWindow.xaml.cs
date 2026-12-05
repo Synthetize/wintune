@@ -150,6 +150,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         [typeof(DriverPage)] = typeof(UpdatesDriversPage),
         [typeof(LogitechPage)] = typeof(DevicesPage),
         [typeof(KeyboardPage)] = typeof(DevicesPage),
+        [typeof(MacrosPage)] = typeof(DevicesPage),
         [typeof(SensorsPage)] = typeof(MonitoringPage),
         [typeof(DiagnosticsPage)] = typeof(MonitoringPage),
     };

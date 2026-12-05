@@ -159,8 +159,8 @@ public sealed class UpdatesDriversPage : TabbedPage
 public sealed class DevicesPage : TabbedPage
 {
     public DevicesPage()
-        : base("Devices", "Settings of the mouse and the keyboard.",
-            ("Mouse", typeof(LogitechPage)), ("Keyboard", typeof(KeyboardPage)))
+        : base("Devices & Macros", "Settings of the mouse and the keyboard, and the macros they share.",
+            ("Mouse", typeof(LogitechPage)), ("Keyboard", typeof(KeyboardPage)), ("Macros", typeof(MacrosPage)))
     {
     }
 }

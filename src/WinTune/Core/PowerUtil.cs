@@ -15,6 +15,8 @@ internal static class PowerUtil
     public static readonly Guid VideoIdleTimeout = new("3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e");
     public static readonly Guid SleepSubgroup = new("238c9fa8-0aad-41ed-83f4-97be242c8f20");
     public static readonly Guid StandbyIdleTimeout = new("29f6c1db-86da-48c5-9fdb-f2b67b1f44da");
+    public static readonly Guid ButtonsSubgroup = new("4f971e89-eebd-4455-a8de-9e59040e7347");
+    public static readonly Guid PowerButtonAction = new("7648efa3-dd9c-4e3e-b566-50f929386280");
 
     private static readonly Regex PlanLine = new(
         @"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\s+\((.*)\)",
@@ -65,6 +67,25 @@ internal static class PowerUtil
 
     public static void SetStandbyTimeout(string minutes) =>
         ProcessRunner.RunOrThrow(PowerCfg, "/change standby-timeout-ac " + ParseMinutes(minutes));
+
+    /// <summary>What the power button does (0 nothing, 1 sleep, 2 hibernate, 3 shut down, 4 turn off the display). Null if not readable.</summary>
+    public static string? ReadPowerButtonAction() => ReadAcSeconds(ButtonsSubgroup, PowerButtonAction)?.ToString();
+
+    /// <summary>Sets the power button action of the active plan, plugged in and on battery, as Control Panel does.</summary>
+    public static void SetPowerButtonAction(string value)
+    {
+        if (!int.TryParse(value, out int action) || action is < 0 or > 4)
+        {
+            throw new ArgumentException("Invalid power button action: " + value);
+        }
+
+        string target = "SCHEME_CURRENT " + ButtonsSubgroup.ToString("D") + " " + PowerButtonAction.ToString("D") + " " + action;
+        ProcessRunner.RunOrThrow(PowerCfg, "/setacvalueindex " + target);
+        ProcessRunner.RunOrThrow(PowerCfg, "/setdcvalueindex " + target);
+
+        // The change applies only once the plan is made active again.
+        ProcessRunner.RunOrThrow(PowerCfg, "/setactive SCHEME_CURRENT");
+    }
 
     public static void SetHibernate(bool enabled) =>
         ProcessRunner.RunOrThrow(PowerCfg, "/hibernate " + (enabled ? "on" : "off"));

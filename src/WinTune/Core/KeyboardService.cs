@@ -31,10 +31,15 @@ public sealed class KeyMapping
 }
 
 /// <summary>
-/// Types accented letters with a key combination, on top of any keyboard layout (for example a US keyboard).
-/// A keyboard hook on its own thread watches the keys: while the trigger key (Right Alt by default) is held,
-/// the keys of the table are replaced by the matching characters, sent as Unicode text.
-/// The trigger key is used only for this while the feature is on.
+/// One keyboard hook, on its own thread, for two features that never compete:
+/// <list type="number">
+/// <item>Accented letters: while the trigger key (Right Alt by default) is held, the keys of the table type
+/// the matching characters (Unicode text), on top of any layout. The trigger key is reserved for this.</item>
+/// <item>Key remapping: a key pressed on its own does the action of the keyboard profile in use
+/// (another key or shortcut, media, functions, macros; run by <see cref="MouseButtonService"/>).</item>
+/// </list>
+/// The accented letters come first: trigger + key always types the letter, even if the key is remapped.
+/// Keys are matched by virtual key, so remapping follows the current layout.
 /// </summary>
 public static class KeyboardService
 {
@@ -62,24 +67,35 @@ public static class KeyboardService
 
     private static volatile int _triggerVk = 0xA5;
     private static volatile bool _triggerDown;
+    private static volatile bool _accentsOn;
     private static Dictionary<int, (string Normal, string Shift)> _map = new();
+
+    // Remapped keys of the profile in use (virtual key → binding), and the remapped keys held down now.
+    private static volatile Dictionary<int, string> _remaps = new();
+    private static readonly HashSet<int> RemapDown = new();
+    private static volatile bool _remapsPaused;
+
+    /// <summary>Virtual key of the accented-letters trigger, or 0 when that feature is off.</summary>
+    public static int ReservedVk => _accentsOn ? _triggerVk : 0;
 
     private delegate IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam);
 
-    /// <summary>Applies the settings: starts or stops the hook and loads the table.</summary>
+    /// <summary>Applies the accented-letters settings: loads the table and starts or stops the hook.</summary>
     public static void Apply()
     {
         AppSettings settings = AppSettings.Current;
 
-        if (!settings.KeyboardEnabled)
-        {
-            Stop();
-            return;
-        }
-
+        _accentsOn = settings.KeyboardEnabled;
         _triggerVk = settings.KeyboardTrigger == RightCtrl ? 0xA3 : 0xA5;
         _triggerDown = false;
         Swallowed.Clear();
+
+        if (!_accentsOn)
+        {
+            _map = new Dictionary<int, (string, string)>();
+            UpdateHook();
+            return;
+        }
 
         var map = new Dictionary<int, (string, string)>();
         foreach (KeyMapping m in settings.KeyboardMappings)
@@ -92,7 +108,67 @@ public static class KeyboardService
         }
 
         _map = map;
-        Start();
+        UpdateHook();
+    }
+
+    /// <summary>
+    /// Sets the remapped keys of the profile in use (hex USB code → binding); null or empty: no remapping.
+    /// Called by <see cref="KeyboardProfileService"/>.
+    /// </summary>
+    public static void ApplyRemaps(IReadOnlyDictionary<string, string>? keys)
+    {
+        var remaps = new Dictionary<int, string>();
+        if (keys is not null)
+        {
+            foreach (KeyValuePair<string, string> entry in keys)
+            {
+                if (byte.TryParse(entry.Key, System.Globalization.NumberStyles.HexNumber, null, out byte hid)
+                    && MouseButtonService.HidToVk(hid, out _) is var vk && vk > 0
+                    && !string.IsNullOrEmpty(entry.Value))
+                {
+                    remaps[vk] = entry.Value;
+                }
+            }
+        }
+
+        // Keys held right now are released with their old action, so no key or modifier stays down.
+        Dictionary<int, string> old = _remaps;
+        List<int> held;
+        lock (RemapDown)
+        {
+            held = RemapDown.ToList();
+            RemapDown.Clear();
+        }
+
+        foreach (int heldVk in held)
+        {
+            if (old.TryGetValue(heldVk, out string? binding))
+            {
+                MouseButtonService.RunKeyBinding(heldVk, binding, false);
+            }
+        }
+
+        MouseButtonService.StopKeyMacros();
+        _remaps = remaps;
+        UpdateHook();
+    }
+
+    /// <summary>
+    /// Pauses the remapping (for example while WinTune waits for the key to remap):
+    /// the keys reach the programs as they are. The accented letters keep working.
+    /// </summary>
+    public static void PauseRemaps(bool paused) => _remapsPaused = paused;
+
+    private static void UpdateHook()
+    {
+        if (_accentsOn || _remaps.Count > 0)
+        {
+            Start();
+        }
+        else
+        {
+            Stop();
+        }
     }
 
     /// <summary>Virtual key of the character on the current layout; 0 if it has none.</summary>
@@ -137,6 +213,10 @@ public static class KeyboardService
             _thread = null;
             _triggerDown = false;
             Swallowed.Clear();
+            lock (RemapDown)
+            {
+                RemapDown.Clear();
+            }
         }
     }
 
@@ -187,26 +267,93 @@ public static class KeyboardService
     {
         bool down = message is WmKeyDown or WmSysKeyDown;
         bool up = message is WmKeyUp or WmSysKeyUp;
+        Dictionary<int, string> remaps = _remapsPaused ? EmptyRemaps : _remaps;
 
         // On layouts with AltGr (US-International, Italian...) Windows adds a fake Left Ctrl (scan code 0x21D)
-        // to every Right Alt: it is dropped, otherwise the programs would see Ctrl while the text is typed.
-        if (vk == 0xA2 && scanCode == 0x21D && _triggerVk == 0xA5)
+        // to every Right Alt: it is dropped when Right Alt is taken (trigger or remapped),
+        // otherwise the programs would see Ctrl as well.
+        if (vk == 0xA2 && scanCode == 0x21D && ((_accentsOn && _triggerVk == 0xA5) || remaps.ContainsKey(0xA5)))
         {
             return true;
         }
 
-        if (vk == _triggerVk)
+        // 1. Accented letters: the trigger key is reserved, trigger + key types the letter.
+        if (_accentsOn && vk == _triggerVk)
         {
             _triggerDown = down;
             return true;
         }
 
-        if (up)
+        if (up && Swallowed.Remove(vk))
         {
-            return Swallowed.Remove(vk);
+            return true;
         }
 
-        if (!down || !_triggerDown || !_map.TryGetValue(vk, out (string Normal, string Shift) text))
+        if (down && _accentsOn && _triggerDown && TypeAccent(vk))
+        {
+            Swallowed.Add(vk);
+            return true;
+        }
+
+        // 2. Remapping of the key pressed on its own.
+        return Remap(remaps, vk, down, up);
+    }
+
+    private static readonly Dictionary<int, string> EmptyRemaps = new();
+
+    private static bool Remap(Dictionary<int, string> remaps, int vk, bool down, bool up)
+    {
+        if (up)
+        {
+            bool wasDown;
+            lock (RemapDown)
+            {
+                wasDown = RemapDown.Remove(vk);
+            }
+
+            // A key released after the remapping changed is let through, so nothing stays stuck.
+            return wasDown && remaps.TryGetValue(vk, out string? upBinding)
+                && MouseButtonService.RunKeyBinding(vk, upBinding, false);
+        }
+
+        if (!down || !remaps.TryGetValue(vk, out string? binding))
+        {
+            return false;
+        }
+
+        bool repeat;
+        lock (RemapDown)
+        {
+            repeat = !RemapDown.Add(vk);
+        }
+
+        // Held keys repeat: only keys, shortcuts and media keys repeat; macros, clicks and functions run once.
+        if (repeat && !IsRepeatable(binding))
+        {
+            return true;
+        }
+
+        if (MouseButtonService.RunKeyBinding(vk, binding, true))
+        {
+            return true;
+        }
+
+        lock (RemapDown)
+        {
+            RemapDown.Remove(vk);
+        }
+
+        return false;
+    }
+
+    private static bool IsRepeatable(string binding) =>
+        binding.Length == 8 && (binding.StartsWith("8002", StringComparison.OrdinalIgnoreCase)
+            || binding.StartsWith("8003", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Types the accented letter of a key, if it has one. False: the key is not in the table.</summary>
+    private static bool TypeAccent(int vk)
+    {
+        if (!_map.TryGetValue(vk, out (string Normal, string Shift) text))
         {
             return false;
         }
@@ -218,7 +365,6 @@ public static class KeyboardService
         }
 
         SendText(IsDown(0x10) ? text.Shift : text.Normal);
-        Swallowed.Add(vk);
         return true;
     }
 

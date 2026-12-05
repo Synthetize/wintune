@@ -155,6 +155,23 @@ public static class TweakCatalog
         },
         new ChoiceTweak
         {
+            Id = "power.button",
+            Category = Power,
+            Title = "Power button",
+            Description = "What pressing the power button does, for the active power plan (plugged in and on battery). Holding it down still forces the PC off.",
+            GetOptions = () => new List<ChoiceOption>
+            {
+                new("3", "Shut down"),
+                new("1", "Sleep"),
+                new("2", "Hibernate (needs Hibernation on)"),
+                new("4", "Turn off the display"),
+                new("0", "Do nothing"),
+            },
+            Read = PowerUtil.ReadPowerButtonAction,
+            Write = PowerUtil.SetPowerButtonAction,
+        },
+        new ChoiceTweak
+        {
             Id = "power.plan",
             Category = Power,
             Title = "Power plan",

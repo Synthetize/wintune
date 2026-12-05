@@ -49,6 +49,15 @@ public sealed class Profile
     /// They are present only in exported profiles: on the PC they live in separate files.
     /// </summary>
     public Dictionary<string, string> ToolBackups { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Macros, mouse profiles, key remapping and accented letters (<see cref="DevicesData"/>).
+    /// Present only in exported profiles: on the PC they live in settings.json.
+    /// </summary>
+    public JsonObject? Devices { get; set; }
+
+    /// <summary>WinTune's own settings (<see cref="PreferencesData"/>). Present only in exported profiles.</summary>
+    public JsonObject? Preferences { get; set; }
 }
 
 /// <summary>A difference between the profile and the current state of the PC.</summary>
@@ -197,6 +206,16 @@ public static class ProfileService
             }
         }
 
+        if (root["devices"] is JsonObject devices)
+        {
+            profile.Devices = (JsonObject)devices.DeepClone();
+        }
+
+        if (root["preferences"] is JsonObject preferences)
+        {
+            profile.Preferences = (JsonObject)preferences.DeepClone();
+        }
+
         if (root["appCategories"] is JsonArray categories)
         {
             profile.HasAppCatalog = true;
@@ -331,6 +350,16 @@ public static class ProfileService
             }
 
             root["toolConfigurations"] = toolBackups;
+        }
+
+        if (profile.Devices is not null)
+        {
+            root["devices"] = profile.Devices.DeepClone();
+        }
+
+        if (profile.Preferences is not null)
+        {
+            root["preferences"] = profile.Preferences.DeepClone();
         }
 
         string? folder = Path.GetDirectoryName(path);

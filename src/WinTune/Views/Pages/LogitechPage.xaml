@@ -5,11 +5,7 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="Mouse"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-    Loaded="OnLoaded"
-    PreviewKeyDown="OnPagePreviewKeyDown"
-    PreviewKeyUp="OnPagePreviewKeyUp"
-    PreviewMouseDown="OnPagePreviewMouseDown"
-    PreviewMouseUp="OnPagePreviewMouseUp">
+    Loaded="OnLoaded">
     <Page.Resources>
         <ItemsPanelTemplate x:Key="WrapPanelTemplate">
             <WrapPanel />
@@ -17,29 +13,6 @@
         <ItemsPanelTemplate x:Key="HorizontalPanelTemplate">
             <StackPanel Orientation="Horizontal" />
         </ItemsPanelTemplate>
-        <DataTemplate x:Key="ActionItemTemplate">
-            <ui:Button
-                Margin="0,0,6,6"
-                Command="{Binding DataContext.ChooseActionItemCommand, RelativeSource={RelativeSource AncestorType=TabControl}}"
-                CommandParameter="{Binding}"
-                Content="{Binding Name}" />
-        </DataTemplate>
-        <DataTemplate x:Key="KeyCapTemplate">
-            <ui:Button
-                Width="{Binding Width}"
-                Height="34"
-                Margin="0,0,3,3"
-                Padding="0"
-                Command="{Binding DataContext.ChooseKeyCapCommand, RelativeSource={RelativeSource AncestorType=TabControl}}"
-                CommandParameter="{Binding}"
-                Content="{Binding Name}" />
-        </DataTemplate>
-        <DataTemplate x:Key="KeyRowTemplate">
-            <ItemsControl
-                ItemTemplate="{StaticResource KeyCapTemplate}"
-                ItemsPanel="{StaticResource HorizontalPanelTemplate}"
-                ItemsSource="{Binding}" />
-        </DataTemplate>
     </Page.Resources>
     <StackPanel MaxWidth="1040" Margin="32,24,32,32">
         <ui:TextBlock FontTypography="Title" Text="Mouse" />
@@ -125,8 +98,45 @@
                             </Border>
 
                             <TabControl Margin="0,12,0,0">
-                                <TabItem Header="Performance">
+                                <TabItem Header="Performance and buttons">
                                     <StackPanel Margin="0,12,0,4">
+                                        <!--  Software profile shown and changed below (software mode only)  -->
+                                        <Border
+                                            Margin="0,0,0,12"
+                                            Padding="12,8"
+                                            Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="4"
+                                            Visibility="{Binding SoftwareSectionVisibility}">
+                                            <StackPanel>
+                                                <WrapPanel>
+                                                    <TextBlock
+                                                        Margin="0,0,8,4"
+                                                        VerticalAlignment="Center"
+                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                        Text="Profile" />
+                                                    <ComboBox
+                                                        Width="200"
+                                                        Margin="0,0,12,4"
+                                                        AutomationProperties.Name="Software profile to edit"
+                                                        ItemsSource="{Binding SoftProfileNames}"
+                                                        SelectedItem="{Binding EditingName, Mode=TwoWay}" />
+                                                    <TextBlock
+                                                        Margin="0,0,0,4"
+                                                        VerticalAlignment="Center"
+                                                        Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                                        Text="{Binding ActiveText}"
+                                                        TextWrapping="Wrap" />
+                                                </WrapPanel>
+                                                <TextBlock
+                                                    FontSize="12"
+                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                    Text="{Binding EditingHint}"
+                                                    TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Border>
+
                                         <!--  DPI  -->
                                         <StackPanel IsEnabled="{Binding ControlsEnabled}" Visibility="{Binding DpiVisibility}">
                                             <TextBlock FontWeight="SemiBold" Text="DPI" />
@@ -171,41 +181,6 @@
                                             </WrapPanel>
                                         </StackPanel>
 
-                                        <!--  Save the values inside the mouse  -->
-                                        <StackPanel
-                                            Margin="0,6,0,0"
-                                            IsEnabled="{Binding ControlsEnabled}"
-                                            Visibility="{Binding ProfileVisibility}">
-                                            <TextBlock FontWeight="SemiBold" Text="Mouse profile" />
-                                            <TextBlock
-                                                FontSize="12"
-                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                Text="Saves the DPI, report rate and buttons set in software mode inside the mouse, so it keeps them without WinTune. A backup of the old profile is kept."
-                                                TextWrapping="Wrap" />
-                                            <TextBlock
-                                                Margin="0,4,0,0"
-                                                Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                                                Text="{Binding ProfileNote}"
-                                                TextWrapping="Wrap"
-                                                Visibility="{Binding ProfileNoteVisibility}" />
-                                            <WrapPanel Margin="0,6,0,0" IsEnabled="{Binding HasProfileList}">
-                                                <ComboBox
-                                                    Width="220"
-                                                    Margin="0,0,8,6"
-                                                    ItemsSource="{Binding Profiles}"
-                                                    SelectedItem="{Binding SelectedProfile, Mode=TwoWay}"
-                                                    Visibility="{Binding ProfilePickerVisibility}" />
-                                                <ui:Button
-                                                    Margin="0,0,8,6"
-                                                    Appearance="Primary"
-                                                    Command="{Binding SaveProfileCommand}"
-                                                    Content="Save to onboard profile" />
-                                            </WrapPanel>
-                                        </StackPanel>
-                                    </StackPanel>
-                                </TabItem>
-                                <TabItem Header="Buttons">
-                                    <StackPanel Margin="0,4,0,4">
                                         <!--  Buttons of the profile: a drawing of the mouse with the function of each button  -->
                                         <StackPanel Margin="0,10,0,0" Visibility="{Binding ButtonsVisibility}">
                                             <TextBlock FontWeight="SemiBold" Text="Buttons" />
@@ -334,104 +309,42 @@
                                                 </ui:Button>
                                             </Canvas>
 
-                                            <!--  Editor of the selected button  -->
-                                            <StackPanel Margin="0,6,0,0" Visibility="{Binding EditorVisibility}">
-                                                <TextBlock FontWeight="SemiBold" Text="{Binding EditorTitle}" />
-                                                <TabControl Margin="0,6,0,6">
-                                                    <TabItem Header="Functions">
-                                                        <StackPanel Margin="0,4,0,4">
-                                                    <TextBlock Margin="0,6,0,4" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Mouse buttons" />
-                                                    <ItemsControl
-                                                        ItemTemplate="{StaticResource ActionItemTemplate}"
-                                                        ItemsPanel="{StaticResource WrapPanelTemplate}"
-                                                        ItemsSource="{Binding MouseItems}" />
-                                                    <TextBlock Margin="0,6,0,4" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="DPI and profiles" />
-                                                    <ItemsControl
-                                                        ItemTemplate="{StaticResource ActionItemTemplate}"
-                                                        ItemsPanel="{StaticResource WrapPanelTemplate}"
-                                                        ItemsSource="{Binding SpecialItems}" />
-                                                    <TextBlock Margin="0,6,0,4" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Other" />
-                                                    <ItemsControl
-                                                        ItemTemplate="{StaticResource ActionItemTemplate}"
-                                                        ItemsPanel="{StaticResource WrapPanelTemplate}"
-                                                        ItemsSource="{Binding DisabledItems}" />
-                                                        </StackPanel>
-                                                    </TabItem>
-                                                    <TabItem Header="Keyboard">
-                                                        <StackPanel Margin="0,8,0,4">
-                                                            <WrapPanel Margin="0,0,0,8">
-                                                                <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" Text="Hold together with:" />
-                                                                <CheckBox Margin="0,0,12,0" Content="Ctrl" IsChecked="{Binding Ctrl, Mode=TwoWay}" />
-                                                                <CheckBox Margin="0,0,12,0" Content="Shift" IsChecked="{Binding Shift, Mode=TwoWay}" />
-                                                                <CheckBox Margin="0,0,12,0" Content="Alt" IsChecked="{Binding Alt, Mode=TwoWay}" />
-                                                                <CheckBox Content="Windows" IsChecked="{Binding Win, Mode=TwoWay}" />
-                                                            </WrapPanel>
-                                                            <ItemsControl ItemTemplate="{StaticResource KeyRowTemplate}" ItemsSource="{Binding KeyboardRows}" />
-                                                        </StackPanel>
-                                                    </TabItem>
-                                                    <TabItem Header="Shortcuts">
-                                                        <StackPanel Margin="0,4,0,4">
-                                                    <TextBlock Margin="0,6,0,4" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Common Windows shortcuts (one click each)" />
-                                                    <ItemsControl
-                                                        ItemTemplate="{StaticResource ActionItemTemplate}"
-                                                        ItemsPanel="{StaticResource WrapPanelTemplate}"
-                                                        ItemsSource="{Binding ShortcutItems}" />
-                                                        </StackPanel>
-                                                    </TabItem>
-                                                    <TabItem Header="Media">
-                                                        <StackPanel Margin="0,4,0,4">
-                                                    <TextBlock Margin="0,6,0,4" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Media, browser and system keys" />
-                                                    <ItemsControl
-                                                        ItemTemplate="{StaticResource ActionItemTemplate}"
-                                                        ItemsPanel="{StaticResource WrapPanelTemplate}"
-                                                        ItemsSource="{Binding MediaItems}" />
-                                                        </StackPanel>
-                                                    </TabItem>
-                                                    <TabItem Header="Macros">
-                                                        <StackPanel Margin="0,8,0,8">
-                                                            <TextBlock
-                                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                                Text="No macros yet. Create one in the Macros section at the bottom of the page."
-                                                                TextWrapping="Wrap"
-                                                                Visibility="{Binding NoMacrosVisibility}" />
-                                                            <ItemsControl ItemsPanel="{StaticResource WrapPanelTemplate}" ItemsSource="{Binding MacroItems}">
-                                                                <ItemsControl.ItemTemplate>
-                                                                    <DataTemplate>
-                                                                        <ui:Button
-                                                                            Margin="0,0,6,6"
-                                                                            Command="{Binding DataContext.ChooseMacroItemCommand, RelativeSource={RelativeSource AncestorType=TabControl}}"
-                                                                CommandParameter="{Binding}"
-                                                                            Content="{Binding Name}"
-                                                                            Icon="{ui:SymbolIcon Record24}" />
-                                                                    </DataTemplate>
-                                                                </ItemsControl.ItemTemplate>
-                                                            </ItemsControl>
-                                                            <TextBlock
-                                                                Margin="0,4,0,0"
-                                                                FontSize="12"
-                                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                                Text="In software mode every step works. In the mouse memory (Software mode off, or Save to onboard profile) a macro can hold only keys and pauses, and plays once."
-                                                                TextWrapping="Wrap" />
-                                                        </StackPanel>
-                                                    </TabItem>
-                                                </TabControl>
-                                                <TextBlock Text="{Binding PendingText}" TextWrapping="Wrap" />
-                                                <WrapPanel Margin="0,6,0,0">
-                                                    <ui:Button
-                                                        Margin="0,0,8,6"
-                                                        Appearance="Primary"
-                                                        Command="{Binding SetButtonCommand}"
-                                                        Content="Set button" />
-                                                    <ui:Button
-                                                        Margin="0,0,8,6"
-                                                        Command="{Binding DefaultButtonCommand}"
-                                                        Content="Back to default" />
-                                                </WrapPanel>
-                                            </StackPanel>
                                             <TextBlock
                                                 Margin="0,2,0,0"
                                                 Text="{Binding ButtonStatus}"
                                                 TextWrapping="Wrap" />
+                                        </StackPanel>
+
+                                        <!--  Save the values inside the mouse  -->
+                                        <StackPanel
+                                            Margin="0,16,0,0"
+                                            IsEnabled="{Binding ControlsEnabled}"
+                                            Visibility="{Binding ProfileVisibility}">
+                                            <TextBlock FontWeight="SemiBold" Text="Mouse profile" />
+                                            <TextBlock
+                                                FontSize="12"
+                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                Text="Saves the DPI, report rate and buttons set in software mode inside the mouse, so it keeps them without WinTune. A backup of the old profile is kept."
+                                                TextWrapping="Wrap" />
+                                            <TextBlock
+                                                Margin="0,4,0,0"
+                                                Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                                Text="{Binding ProfileNote}"
+                                                TextWrapping="Wrap"
+                                                Visibility="{Binding ProfileNoteVisibility}" />
+                                            <WrapPanel Margin="0,6,0,0" IsEnabled="{Binding HasProfileList}">
+                                                <ComboBox
+                                                    Width="220"
+                                                    Margin="0,0,8,6"
+                                                    ItemsSource="{Binding Profiles}"
+                                                    SelectedItem="{Binding SelectedProfile, Mode=TwoWay}"
+                                                    Visibility="{Binding ProfilePickerVisibility}" />
+                                                <ui:Button
+                                                    Margin="0,0,8,6"
+                                                    Appearance="Primary"
+                                                    Command="{Binding SaveProfileCommand}"
+                                                    Content="Save to onboard profile" />
+                                            </WrapPanel>
                                         </StackPanel>
                                     </StackPanel>
                                 </TabItem>
@@ -575,211 +488,5 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-
-        <!--  Macros (shared by all the mice)  -->
-        <ui:TextBlock
-            Margin="0,24,0,8"
-            FontTypography="BodyStrong"
-            Text="Macros" />
-        <ui:Card
-            x:Name="MacroCard"
-            DataContext="{Binding Macro}"
-            Padding="16">
-            <StackPanel>
-                <TextBlock
-                    Margin="0,2,0,8"
-                    FontSize="12"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Text="A macro is a sequence of keys, clicks, text and pauses. Create it here, then assign it to a mouse button in the Macros tab of the button editor."
-                    TextWrapping="Wrap" />
-                <WrapPanel>
-                    <ComboBox
-                        Width="220"
-                        Margin="0,0,8,6"
-                        IsEditable="True"
-                        IsTextSearchEnabled="False"
-                        ItemsSource="{Binding MacroNames}"
-                        SelectedItem="{Binding SelectedName, Mode=TwoWay}"
-                        Text="{Binding NameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        ToolTip="Choose a macro, or type a name and press New or Rename" />
-                    <ui:Button
-                        Margin="0,0,6,6"
-                        Command="{Binding NewMacroCommand}"
-                        Content="New"
-                        Icon="{ui:SymbolIcon Add24}" />
-                    <ui:Button
-                        Margin="0,0,6,6"
-                        Command="{Binding RenameMacroCommand}"
-                        Content="Rename"
-                        Icon="{ui:SymbolIcon Rename24}" />
-                    <ui:Button
-                        Margin="0,0,6,6"
-                        Command="{Binding DeleteMacroCommand}"
-                        Content="Delete"
-                        Icon="{ui:SymbolIcon Delete24}" />
-                </WrapPanel>
-                <TextBlock
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Text="No macros yet: type a name in the box and press New."
-                    Visibility="{Binding EmptyVisibility}" />
-
-                <StackPanel Visibility="{Binding EditorVisibility}">
-                    <WrapPanel Margin="0,6,0,0">
-                        <TextBlock
-                            Margin="0,0,8,0"
-                            VerticalAlignment="Center"
-                            Text="When the button is pressed:" />
-                        <ComboBox
-                            Width="260"
-                            ItemsSource="{Binding ModeNames}"
-                            SelectedIndex="{Binding ModeIndex, Mode=TwoWay}" />
-                    </WrapPanel>
-
-                    <TextBlock
-                        Margin="0,10,0,4"
-                        FontWeight="SemiBold"
-                        Text="Steps" />
-                    <Border
-                        Padding="8"
-                        Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                        CornerRadius="4">
-                        <StackPanel>
-                            <TextBlock
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Text="No steps yet: add them below or record them."
-                                Visibility="{Binding EmptyStepsVisibility}" />
-                            <ItemsControl ItemsSource="{Binding Steps}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid Margin="0,1">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock VerticalAlignment="Center" Text="{Binding Text}" />
-                                            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                                <ui:Button
-                                                    Margin="2,0"
-                                                    Padding="6,2"
-                                                    Appearance="Transparent"
-                                                    Command="{Binding DataContext.StepUpCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                    CommandParameter="{Binding}"
-                                                    Content="▲"
-                                                    ToolTip="Move up" />
-                                                <ui:Button
-                                                    Margin="2,0"
-                                                    Padding="6,2"
-                                                    Appearance="Transparent"
-                                                    Command="{Binding DataContext.StepDownCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                    CommandParameter="{Binding}"
-                                                    Content="▼"
-                                                    ToolTip="Move down" />
-                                                <ui:Button
-                                                    Margin="2,0"
-                                                    Padding="6,2"
-                                                    Appearance="Transparent"
-                                                    Command="{Binding DataContext.RemoveStepCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                    CommandParameter="{Binding}"
-                                                    Content="✕"
-                                                    ToolTip="Remove" />
-                                            </StackPanel>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </Border>
-
-                    <TextBlock
-                        Margin="0,10,0,4"
-                        FontWeight="SemiBold"
-                        Text="Add a step" />
-                    <WrapPanel>
-                        <ComboBox
-                            Width="210"
-                            Margin="0,0,8,6"
-                            ItemsSource="{Binding KindNames}"
-                            SelectedIndex="{Binding KindIndex, Mode=TwoWay}" />
-                        <ComboBox
-                            Width="170"
-                            Margin="0,0,8,6"
-                            ItemsSource="{Binding KeyChoices}"
-                            SelectedItem="{Binding KeyChoice, Mode=TwoWay}"
-                            Visibility="{Binding KeyVisibility}" />
-                        <StackPanel
-                            Margin="0,0,8,6"
-                            Orientation="Horizontal"
-                            Visibility="{Binding MsVisibility}">
-                            <ui:TextBox Width="100" Text="{Binding MsText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock
-                                Margin="6,0,0,0"
-                                VerticalAlignment="Center"
-                                Text="ms" />
-                        </StackPanel>
-                        <ui:TextBox
-                            Width="240"
-                            Margin="0,0,8,6"
-                            PlaceholderText="Text to type"
-                            Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            Visibility="{Binding TextVisibility}" />
-                        <ComboBox
-                            Width="170"
-                            Margin="0,0,8,6"
-                            ItemsSource="{Binding MouseChoices}"
-                            SelectedIndex="{Binding MouseIndex, Mode=TwoWay}"
-                            Visibility="{Binding MouseVisibility}" />
-                        <ui:Button
-                            Margin="0,0,8,6"
-                            Appearance="Primary"
-                            Command="{Binding AddStepCommand}"
-                            Content="Add step" />
-                    </WrapPanel>
-
-                    <WrapPanel Margin="0,2,0,0">
-                        <TextBlock
-                            Margin="0,0,8,6"
-                            VerticalAlignment="Center"
-                            Text="Add a mouse click:" />
-                        <ui:Button Margin="0,0,6,6" Command="{Binding QuickClickCommand}" CommandParameter="0" Content="Left" />
-                        <ui:Button Margin="0,0,6,6" Command="{Binding QuickClickCommand}" CommandParameter="1" Content="Right" />
-                        <ui:Button Margin="0,0,6,6" Command="{Binding QuickClickCommand}" CommandParameter="2" Content="Middle" />
-                        <ui:Button Margin="0,0,6,6" Command="{Binding QuickClickCommand}" CommandParameter="3" Content="Back" />
-                        <ui:Button Margin="0,0,6,6" Command="{Binding QuickClickCommand}" CommandParameter="4" Content="Forward" />
-                    </WrapPanel>
-
-                    <WrapPanel Margin="0,4,0,0">
-                        <ui:Button
-                            x:Name="RecordButton"
-                            Margin="0,0,8,6"
-                            Command="{Binding ToggleRecordCommand}"
-                            Content="{Binding RecordText}"
-                            Icon="{ui:SymbolIcon Record24}"
-                            ToolTip="Records the keys and the mouse buttons pressed while WinTune is in front" />
-                        <CheckBox
-                            Margin="0,0,16,6"
-                            Content="Record pauses too"
-                            IsChecked="{Binding RecordDelays, Mode=TwoWay}" />
-                        <ui:Button
-                            Margin="0,0,8,6"
-                            Command="{Binding TestMacroCommand}"
-                            Content="Test (starts in 3 s)"
-                            Icon="{ui:SymbolIcon Play24}" />
-                        <ui:Button
-                            Margin="0,0,8,6"
-                            Command="{Binding ClearStepsCommand}"
-                            Content="Clear steps" />
-                    </WrapPanel>
-                    <TextBlock
-                        FontSize="12"
-                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                        Text="Recording: press Record, type the keys and press the mouse buttons with the pointer over WinTune, then press Stop recording. The other steps (hold down, release, text) are in the list above."
-                        TextWrapping="Wrap" />
-                </StackPanel>
-                <TextBlock
-                    Margin="0,6,0,0"
-                    Text="{Binding Status}"
-                    TextWrapping="Wrap" />
-            </StackPanel>
-        </ui:Card>
     </StackPanel>
 </Page>

@@ -314,14 +314,27 @@ public sealed partial class HistoryPageViewModel : PageViewModel
 
             if (dialog.ShowDialog() == true)
             {
-                // The saved tool configurations travel inside the exported file.
+                // The saved tool configurations, the device settings (macros, mouse, keyboard)
+                // and WinTune's own settings travel inside the exported file, in their own sections.
                 List<string> tools = ExternalToolService.AttachBackups(profile);
-                ProfileService.Save(profile, dialog.FileName);
-                profile.ToolBackups.Clear();
+                profile.Devices = SettingsTransfer.CaptureDevices();
+                profile.Preferences = SettingsTransfer.CapturePreferences();
+                try
+                {
+                    ProfileService.Save(profile, dialog.FileName);
+                }
+                finally
+                {
+                    profile.ToolBackups.Clear();
+                    profile.Devices = null;
+                    profile.Preferences = null;
+                }
 
                 ShowMessage(
                     "Profile exported",
-                    dialog.FileName + (tools.Count > 0 ? "\nIncludes the configurations of: " + string.Join(", ", tools) + "." : ""),
+                    dialog.FileName
+                        + "\nIncludes optimizations, apps, macros, mouse and keyboard settings and WinTune settings"
+                        + (tools.Count > 0 ? ", and the configurations of: " + string.Join(", ", tools) + "." : "."),
                     InfoBarSeverity.Success);
             }
         }
@@ -354,41 +367,106 @@ public sealed partial class HistoryPageViewModel : PageViewModel
             }
 
             List<ProfileDifference> differences = ProfileService.Compare(profile);
+            DevicesData? devices = SettingsTransfer.ReadDevices(profile.Devices);
+            PreferencesData? preferences = SettingsTransfer.ReadPreferences(profile.Preferences);
 
+            // The parts of the file to apply, each one with its own tick.
+            var parts = new List<(string Text, bool Checked)>();
             if (differences.Count > 0)
             {
-                string list = string.Join("\n", differences.Take(12).Select(d =>
-                    "•  " + d.Tweak.Title + ": " + d.Tweak.DisplayValue(d.Actual) + " → " + d.Tweak.DisplayValue(d.Expected)));
-
-                if (differences.Count > 12)
+                string list = string.Join("\n", differences.Take(8).Select(d =>
+                    "   " + d.Tweak.Title + ": " + d.Tweak.DisplayValue(d.Actual) + " → " + d.Tweak.DisplayValue(d.Expected)));
+                if (differences.Count > 8)
                 {
-                    list += "\n... and " + (differences.Count - 12);
+                    list += "\n   ... and " + (differences.Count - 8);
                 }
 
-                bool apply = await Dialogs.ConfirmAsync(
-                    "Apply the profile \"" + profile.Name + "\"?",
-                    differences.Count + " settings differ from this PC:\n\n" + list,
-                    "Apply");
+                parts.Add(("Optimizations: " + differences.Count + " settings differ from this PC\n" + list, true));
+            }
 
-                if (!apply)
+            if (devices is not null)
+            {
+                parts.Add(("Devices & macros (replaces the ones on this PC): " + SettingsTransfer.Describe(devices), true));
+            }
+
+            if (preferences is not null)
+            {
+                parts.Add(("WinTune settings: " + SettingsTransfer.Describe(preferences), true));
+            }
+
+            bool applyTweaks = false;
+            bool applyDevices = false;
+            bool applyPreferences = false;
+
+            if (parts.Count > 0)
+            {
+                (bool confirmed, bool[] chosen) = await Dialogs.ConfirmWithOptionsAsync(
+                    "Import the profile \"" + profile.Name + "\"?",
+                    "Choose what to apply on this PC.",
+                    "Apply",
+                    parts.ToArray());
+
+                if (!confirmed)
                 {
                     return;
                 }
 
-                List<string> errors = ProfileService.Apply(profile);
-                if (errors.Count > 0)
+                int index = 0;
+                applyTweaks = differences.Count > 0 && chosen[index++];
+                applyDevices = devices is not null && chosen[index++];
+                applyPreferences = preferences is not null && chosen[index];
+            }
+
+            var errors = new List<string>();
+            var done = new List<string>();
+
+            if (applyTweaks)
+            {
+                errors.AddRange(ProfileService.Apply(profile));
+                done.Add(differences.Count + " optimizations");
+            }
+
+            if (applyDevices && devices is not null)
+            {
+                try
                 {
-                    ShowMessage("Profile imported with errors", string.Join("\n", errors), InfoBarSeverity.Error);
+                    SettingsTransfer.ApplyDevices(devices);
+                    MacroEditorViewModel.Shared.Reload();
+                    done.Add("macros, mouse and keyboard settings");
                 }
-                else
+                catch (Exception ex)
                 {
-                    ShowMessage("Profile imported and applied", differences.Count + " changes.", InfoBarSeverity.Success);
+                    errors.Add("Devices & macros: " + ex.Message);
                 }
+            }
+
+            if (applyPreferences && preferences is not null)
+            {
+                errors.AddRange(SettingsTransfer.ApplyPreferences(preferences));
+                if (Application.Current.MainWindow is Window main)
+                {
+                    ThemeService.Apply(main);
+                }
+
+                done.Add("WinTune settings");
+            }
+
+            if (errors.Count > 0)
+            {
+                ShowMessage("Profile imported with errors", string.Join("\n", errors), InfoBarSeverity.Error);
+            }
+            else if (done.Count > 0)
+            {
+                ShowMessage("Profile imported and applied", "Applied: " + string.Join(", ", done) + ".", InfoBarSeverity.Success);
             }
             else
             {
-                ShowMessage("Profile imported", "This PC already matches the profile.", InfoBarSeverity.Success);
+                ShowMessage("Profile imported", parts.Count == 0 ? "This PC already matches the profile." : "Nothing was applied.", InfoBarSeverity.Success);
             }
+
+            // The reference profile of this PC holds only optimizations and apps: devices and settings live in settings.json.
+            profile.Devices = null;
+            profile.Preferences = null;
 
             // The tool configurations go into the data folder: they are put back from the Tools tab.
             List<string> importedTools = ExternalToolService.ImportBackups(profile);

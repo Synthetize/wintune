@@ -41,8 +41,12 @@ public static class MouseButtonService
     // Macro bound to each button ("M:" + id), looked up when the button is pressed so edits apply at once.
     private static volatile string?[] _macros = new string?[5];
 
-    private static readonly CancellationTokenSource?[] Running = new CancellationTokenSource?[5];
-    private static readonly bool[] Held = new bool[5];
+    // Running macros and "held" state per slot: 0-4 the mouse buttons, KeySlot + virtual key the keyboard keys.
+    private static readonly Dictionary<int, CancellationTokenSource> Running = new();
+    private static readonly Dictionary<int, bool> Held = new();
+
+    /// <summary>First slot of the keyboard keys (slot = KeySlot + virtual key).</summary>
+    public const int KeySlot = 1000;
 
     private delegate IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam);
 
@@ -141,7 +145,10 @@ public static class MouseButtonService
             PostThreadMessage(_threadId, WmQuit, IntPtr.Zero, IntPtr.Zero);
             _thread.Join(2000);
             _thread = null;
-            Pressed.Clear();
+            lock (Pressed)
+            {
+                Pressed.RemoveWhere(slot => slot < KeySlot);
+            }
         }
     }
 
@@ -273,7 +280,8 @@ public static class MouseButtonService
         lock (Running)
         {
             Held[index] = down;
-            bool running = Running[index] is not null;
+            Running.TryGetValue(index, out CancellationTokenSource? current);
+            bool running = current is not null;
             switch (macro.Mode)
             {
                 case "Hold":
@@ -284,7 +292,7 @@ public static class MouseButtonService
                     }
                     else if (!down && running)
                     {
-                        Running[index]!.Cancel();
+                        current!.Cancel();
                     }
 
                     break;
@@ -300,7 +308,7 @@ public static class MouseButtonService
                     {
                         if (running)
                         {
-                            Running[index]!.Cancel();
+                            current!.Cancel();
                         }
                         else
                         {
@@ -338,7 +346,7 @@ public static class MouseButtonService
                         cts.Token.WaitHandle.WaitOne(30);
                     }
                 }
-                while (repeat && !cts.IsCancellationRequested && (!whileHeld || Held[index]));
+                while (repeat && !cts.IsCancellationRequested && (!whileHeld || IsHeld(index)));
             }
             catch
             {
@@ -348,9 +356,9 @@ public static class MouseButtonService
             {
                 lock (Running)
                 {
-                    if (Running[index] == cts)
+                    if (Running.TryGetValue(index, out CancellationTokenSource? now) && now == cts)
                     {
-                        Running[index] = null;
+                        Running.Remove(index);
                     }
                 }
 
@@ -361,12 +369,62 @@ public static class MouseButtonService
         thread.Start();
     }
 
+    private static bool IsHeld(int index)
+    {
+        lock (Running)
+        {
+            return Held.TryGetValue(index, out bool held) && held;
+        }
+    }
+
     private static void StopMacro(int index)
     {
         lock (Running)
         {
-            Running[index]?.Cancel();
+            if (Running.TryGetValue(index, out CancellationTokenSource? cts))
+            {
+                cts.Cancel();
+            }
         }
+    }
+
+    /// <summary>Stops the macros started by keyboard keys (the remapping changed or was turned off).</summary>
+    public static void StopKeyMacros()
+    {
+        lock (Running)
+        {
+            foreach (KeyValuePair<int, CancellationTokenSource> entry in Running.Where(e => e.Key >= KeySlot))
+            {
+                entry.Value.Cancel();
+            }
+        }
+
+        lock (Pressed)
+        {
+            Pressed.RemoveWhere(slot => slot >= KeySlot);
+        }
+    }
+
+    /// <summary>
+    /// Runs the binding of a keyboard key (8 hex digits or "M:" + macro id) for a press or a release.
+    /// True if the original key event must be swallowed.
+    /// </summary>
+    public static bool RunKeyBinding(int vk, string binding, bool down)
+    {
+        int slot = KeySlot + vk;
+        if (binding.StartsWith(LogitechButtons.MacroPrefix, StringComparison.Ordinal))
+        {
+            if (LogitechButtons.FindMacro(binding) is not MouseMacro macro)
+            {
+                // Deleted macro: the key keeps its normal function.
+                return false;
+            }
+
+            Macro(slot, macro, down);
+            return true;
+        }
+
+        return DecodeHex(binding) is byte[] action && Perform(slot, action, down);
     }
 
     /// <summary>
@@ -491,8 +549,20 @@ public static class MouseButtonService
         int vk = HidToVk(hidKey, out bool extended);
         if (down)
         {
-            if (!Pressed.Add(index))
+            bool first;
+            lock (Pressed)
             {
+                first = Pressed.Add(index);
+            }
+
+            if (!first)
+            {
+                // A keyboard key held down repeats: the main key repeats too, the modifiers stay held.
+                if (vk != 0)
+                {
+                    SendKey((ushort)vk, true, extended);
+                }
+
                 return;
             }
 
@@ -506,7 +576,7 @@ public static class MouseButtonService
                 SendKey((ushort)vk, true, extended);
             }
         }
-        else if (Pressed.Remove(index))
+        else if (RemovePressed(index))
         {
             if (vk != 0)
             {
@@ -517,6 +587,14 @@ public static class MouseButtonService
             {
                 SendKey(mod, false, false);
             }
+        }
+    }
+
+    private static bool RemovePressed(int index)
+    {
+        lock (Pressed)
+        {
+            return Pressed.Remove(index);
         }
     }
 
@@ -609,7 +687,19 @@ public static class MouseButtonService
             case 0x38: return 0xBF;
             case 0x39: return 0x14;
             case 0x46: return 0x2C;
+            case 0x47: return 0x91;
             case 0x48: return 0x13;
+            case 0x53: return 0x90;
+            case 0x55: return 0x6A;
+            case 0x56: return 0x6D;
+            case 0x57: return 0x6B;
+            case 0x62: return 0x60;
+            case 0x63: return 0x6E;
+        }
+
+        if (hid is >= 0x59 and <= 0x61)
+        {
+            return 0x61 + (hid - 0x59);
         }
 
         extended = true;
@@ -625,6 +715,8 @@ public static class MouseButtonService
             0x50 => 0x25,
             0x51 => 0x28,
             0x52 => 0x26,
+            0x54 => 0x6F,
+            0x65 => 0x5D,
             _ => 0,
         };
     }

@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -34,6 +35,29 @@ public static class Dialogs
         return (confirmed, option.IsChecked == true);
     }
 
+    /// <summary>Confirmation with several ticked-or-not options under the message (for example the parts of a profile to import).</summary>
+    public static async Task<(bool Confirmed, bool[] Options)> ConfirmWithOptionsAsync(
+        string title, string message, string confirmText, params (string Text, bool Checked)[] options)
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(Text(message));
+
+        var boxes = new System.Windows.Controls.CheckBox[options.Length];
+        for (int i = 0; i < options.Length; i++)
+        {
+            boxes[i] = new System.Windows.Controls.CheckBox
+            {
+                Content = new System.Windows.Controls.TextBlock { Text = options[i].Text, TextWrapping = TextWrapping.Wrap, MaxWidth = 480 },
+                IsChecked = options[i].Checked,
+                Margin = new Thickness(0, i == 0 ? 14 : 8, 0, 0),
+            };
+            panel.Children.Add(boxes[i]);
+        }
+
+        bool confirmed = await ShowAsync(title, panel, confirmText, "Cancel") == ContentDialogResult.Primary;
+        return (confirmed, boxes.Select(b => b.IsChecked == true).ToArray());
+    }
+
     /// <summary>Asks for a text. Returns null if the user cancels.</summary>
     public static async Task<string?> PromptAsync(string title, string message, string initialText, string confirmText = "Save")
     {
@@ -49,6 +73,33 @@ public static class Dialogs
         panel.Children.Add(input);
 
         return await ShowAsync(title, panel, confirmText, "Cancel") == ContentDialogResult.Primary ? input.Text.Trim() : null;
+    }
+
+    /// <summary>
+    /// Dialog with an editor inside (for example the action of a mouse button or a key).
+    /// The main button is enabled while <paramref name="enabledPath"/> of <paramref name="source"/> is true.
+    /// </summary>
+    public static async Task<ContentDialogResult> ShowEditorAsync(
+        string title, FrameworkElement content, string primary, string secondary, object source, string enabledPath)
+    {
+        if (Application.Current?.MainWindow is not MainWindow { IsLoaded: true } main || main.DialogHostControl is not ContentDialogHost host)
+        {
+            return ContentDialogResult.None;
+        }
+
+        var dialog = new ContentDialog(host)
+        {
+            Title = title,
+            Content = content,
+            PrimaryButtonText = primary,
+            SecondaryButtonText = secondary,
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Primary,
+            DialogMaxWidth = 860,
+        };
+        dialog.SetBinding(ContentDialog.IsPrimaryButtonEnabledProperty, new System.Windows.Data.Binding(enabledPath) { Source = source });
+
+        return await dialog.ShowAsync();
     }
 
     private static System.Windows.Controls.TextBlock Text(string message) =>

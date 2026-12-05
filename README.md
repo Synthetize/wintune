@@ -26,11 +26,12 @@ The side menu groups the pages by goal. Every change shows an undo notice for a 
   - *Uninstall*, *Preinstalled*, *Startup*: installed programs, preinstalled Store apps, startup programs.
   - *Tools*: FanControl, RivaTuner Statistics Server, SpaceSniffer, LibreHardwareMonitor and more (install, start with Windows, save/restore configuration, switch profiles on the fly).
 - **Updates & drivers**: Windows Update modes (on, notify only, paused, off, with expiry), driver updates from Windows Update, manufacturer pages of the detected hardware, automatic drivers on/off (also timed).
-- **Devices**
-  - *Mouse* (Logitech HID++, tested with the G Pro X Superlight 2): DPI and report rate, software or onboard mode, saving to the onboard profiles, button remapping on a mouse drawing (functions, keyboard keys, shortcuts, media, macros), macros with recording, software profiles that switch by themselves when chosen apps are running.
-  - *Keyboard*: accented letters and other characters with a trigger key, keeping your layout.
+- **Devices & Macros**
+  - *Mouse* (Logitech HID++, tested with the G Pro X Superlight 2): DPI and report rate, software or onboard mode, saving to the onboard profiles, button remapping on a mouse drawing (functions, keyboard keys, shortcuts, media, macros), software profiles that switch by themselves when chosen apps are running.
+  - *Keyboard*: key remapping on a keyboard drawing (keys, shortcuts, media, functions, macros) with its own per-app profiles, and accented letters with a trigger key, keeping your layout. Trigger + key always types the letter; the remapping applies to the key pressed on its own.
+  - *Macros*: keys, clicks, text and pauses, with recording, shared by the mouse buttons and the keyboard keys.
 - **Monitoring**: live sensors (LibreHardwareMonitorLib) with before/after snapshots; crash and instability events, dump files, sfc and DISM.
-- **History & restore**: log of every change with a restore button, restore points, profile (save, export, import).
+- **History & restore**: log of every change with a restore button, restore points, profile (save, export, import). The exported file also carries macros, mouse and keyboard settings, WinTune settings and the saved tool configurations; on import you choose which parts to apply.
 - **Settings**: theme, start with Windows, keep running in the notification area, WinTune updates.
 
 ## Credits
@@ -62,7 +63,7 @@ Folder `%AppData%\WinTune`:
 - `changes.log`: log of every change applied;
 - `errors.log`: unexpected errors, if any;
 - `original-services.json`: original start type of the services that were disabled, so they can be restored as they were;
-- `settings.json`: app settings, mouse software profiles and macros, keyboard shortcuts;
+- `settings.json`: app settings, mouse and keyboard profiles, macros, accented letters;
 - `notifications.json`: update-notification state.
 
 ## Code layout
@@ -74,6 +75,7 @@ Everything is in `src\WinTune`:
 - `Core\ProfileService.cs`: profile and comparison with the current state.
 - `Core\WingetService.cs`, `Core\AppxService.cs`, `Core\StartupService.cs`, `Core\ServiceUtil.cs`: winget, preinstalled apps, startup, services.
 - `Core\LogitechService.cs`, `Core\LogitechButtons.cs`, `Core\MouseButtonService.cs`, `Core\MouseProfileService.cs`: mouse over HID++, button actions, software remapping and macros, per-app profiles.
+- `Core\KeyboardService.cs`, `Core\KeyboardProfileService.cs`: keyboard hook (accented letters first, then remapped keys) and keyboard profiles.
 - `Core\SensorService.cs`, `Core\BackgroundUpdates.cs`, `TrayService.cs`: sensors, background update checks, tray icon.
 - `Core\RestorePointService.cs`, `Core\ShutdownService.cs`, `Core\PowerUtil.cs`, `Core\ExplorerUtil.cs`: system functions.
 - `ViewModels`: one view model per page (`ViewModels\Pages`, `ViewModels\Apps` for the Apps tabs) with the logic and the commands.

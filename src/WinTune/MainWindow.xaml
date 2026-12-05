@@ -86,7 +86,7 @@
                     NavigationCacheMode="Enabled"
                     TargetPageType="{x:Type pages:UpdatesDriversPage}" />
                 <ui:NavigationViewItem
-                    Content="Devices"
+                    Content="Devices &amp; Macros"
                     Icon="{ui:SymbolIcon DeviceEq24}"
                     NavigationCacheMode="Enabled"
                     TargetPageType="{x:Type pages:DevicesPage}" />

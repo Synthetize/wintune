@@ -110,6 +110,55 @@ public sealed class MouseSaved
     public SoftwareProfile? Find(string? name) => EnsureProfiles().FirstOrDefault(p => p.Name == name);
 }
 
+/// <summary>
+/// A keyboard profile: the remapped keys, used while one of its apps runs (or always, for the default one).
+/// The keys are USB keyboard codes in hex ("39" = Caps lock); the actions use the same format as the mouse buttons.
+/// </summary>
+public sealed class KeyboardProfile
+{
+    public string Name { get; set; } = "Default";
+
+    /// <summary>The default profile is used when no app of the other profiles is running. It always exists.</summary>
+    public bool IsDefault { get; set; }
+
+    /// <summary>Key (hex USB code) → action (8 hex digits) or macro ("M:" + id).</summary>
+    public Dictionary<string, string> Keys { get; set; } = new();
+
+    /// <summary>Program names (for example "cs2" for cs2.exe) that turn this profile on while they run.</summary>
+    public List<string> Apps { get; set; } = new();
+}
+
+/// <summary>Key remapping of the keyboard: on/off and the profiles. Separate from the mouse profiles.</summary>
+public sealed class KeyboardSaved
+{
+    /// <summary>False: every key works normally (the accented letters are separate and keep working).</summary>
+    public bool Enabled { get; set; } = true;
+
+    public List<KeyboardProfile> Profiles { get; set; } = new();
+
+    /// <summary>The profiles, with the default one always present and first.</summary>
+    public List<KeyboardProfile> EnsureProfiles()
+    {
+        if (!Profiles.Any(p => p.IsDefault))
+        {
+            Profiles.Insert(0, new KeyboardProfile { Name = "Default", IsDefault = true });
+        }
+
+        foreach (KeyboardProfile p in Profiles)
+        {
+            p.Keys ??= new Dictionary<string, string>();
+            p.Apps ??= new List<string>();
+        }
+
+        return Profiles;
+    }
+
+    [JsonIgnore]
+    public KeyboardProfile Default => EnsureProfiles().First(p => p.IsDefault);
+
+    public KeyboardProfile? Find(string? name) => EnsureProfiles().FirstOrDefault(p => p.Name == name);
+}
+
 /// <summary>Program settings, in %AppData%\WinTune\settings.json.</summary>
 public sealed class AppSettings
 {
@@ -142,7 +191,10 @@ public sealed class AppSettings
     /// <summary>Table of the shortcuts.</summary>
     public List<KeyMapping> KeyboardMappings { get; set; } = KeyMapping.Defaults();
 
-    /// <summary>Macros that can be assigned to the mouse buttons.</summary>
+    /// <summary>Key remapping and keyboard profiles (see <see cref="KeyboardProfileService"/>).</summary>
+    public KeyboardSaved KeyRemap { get; set; } = new();
+
+    /// <summary>Macros that can be assigned to the mouse buttons and to the keyboard keys.</summary>
     public List<MouseMacro> Macros { get; set; } = new();
 
     /// <summary>DPI and report rate chosen in software mode, per mouse name: they are applied again when software mode is turned on.</summary>

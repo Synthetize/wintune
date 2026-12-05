@@ -1,0 +1,206 @@
+<UserControl
+    x:Class="WinTune.Views.Controls.MacroEditorView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Loaded="OnLoaded"
+    Unloaded="OnUnloaded">
+    <!--  Macro editor, shared by the Mouse and Keyboard pages. DataContext: MacroEditorViewModel.Shared  -->
+    <ui:Card Padding="16">
+        <StackPanel>
+            <TextBlock
+                Margin="0,2,0,8"
+                FontSize="12"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                Text="A macro is a sequence of keys, clicks, text and pauses. Create it here, then assign it to a mouse button or a keyboard key in the Macros tab of their editor. The macros are shared by the mouse and the keyboard."
+                TextWrapping="Wrap" />
+            <WrapPanel>
+                <ComboBox
+                    Width="220"
+                    Margin="0,0,8,6"
+                    IsEditable="True"
+                    IsTextSearchEnabled="False"
+                    ItemsSource="{Binding MacroNames}"
+                    SelectedItem="{Binding SelectedName, Mode=TwoWay}"
+                    Text="{Binding NameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    ToolTip="Choose a macro, or type a name and press New or Rename" />
+                <ui:Button
+                    Margin="0,0,6,6"
+                    Command="{Binding NewMacroCommand}"
+                    Content="New"
+                    Icon="{ui:SymbolIcon Add24}" />
+                <ui:Button
+                    Margin="0,0,6,6"
+                    Command="{Binding RenameMacroCommand}"
+                    Content="Rename"
+                    Icon="{ui:SymbolIcon Rename24}" />
+                <ui:Button
+                    Margin="0,0,6,6"
+                    Command="{Binding DeleteMacroCommand}"
+                    Content="Delete"
+                    Icon="{ui:SymbolIcon Delete24}" />
+            </WrapPanel>
+            <TextBlock
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                Text="No macros yet: type a name in the box and press New."
+                Visibility="{Binding EmptyVisibility}" />
+
+            <StackPanel Visibility="{Binding EditorVisibility}">
+                <WrapPanel Margin="0,6,0,0">
+                    <TextBlock
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center"
+                        Text="When the button or key is pressed:" />
+                    <ComboBox
+                        Width="260"
+                        ItemsSource="{Binding ModeNames}"
+                        SelectedIndex="{Binding ModeIndex, Mode=TwoWay}" />
+                </WrapPanel>
+
+                <TextBlock
+                    Margin="0,10,0,4"
+                    FontWeight="SemiBold"
+                    Text="Steps" />
+                <Border
+                    Padding="8"
+                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                    CornerRadius="4">
+                    <StackPanel>
+                        <TextBlock
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="No steps yet: add them below or record them."
+                            Visibility="{Binding EmptyStepsVisibility}" />
+                        <ItemsControl ItemsSource="{Binding Steps}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,1">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock VerticalAlignment="Center" Text="{Binding Text}" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                            <ui:Button
+                                                Margin="2,0"
+                                                Padding="6,2"
+                                                Appearance="Transparent"
+                                                Command="{Binding DataContext.StepUpCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}"
+                                                Content="▲"
+                                                ToolTip="Move up" />
+                                            <ui:Button
+                                                Margin="2,0"
+                                                Padding="6,2"
+                                                Appearance="Transparent"
+                                                Command="{Binding DataContext.StepDownCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}"
+                                                Content="▼"
+                                                ToolTip="Move down" />
+                                            <ui:Button
+                                                Margin="2,0"
+                                                Padding="6,2"
+                                                Appearance="Transparent"
+                                                Command="{Binding DataContext.RemoveStepCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}"
+                                                Content="✕"
+                                                ToolTip="Remove" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock
+                    Margin="0,10,0,4"
+                    FontWeight="SemiBold"
+                    Text="Add a step" />
+                <WrapPanel>
+                    <ComboBox
+                        Width="210"
+                        Margin="0,0,8,6"
+                        ItemsSource="{Binding KindNames}"
+                        SelectedIndex="{Binding KindIndex, Mode=TwoWay}" />
+                    <ComboBox
+                        Width="170"
+                        Margin="0,0,8,6"
+                        ItemsSource="{Binding KeyChoices}"
+                        SelectedItem="{Binding KeyChoice, Mode=TwoWay}"
+                        Visibility="{Binding KeyVisibility}" />
+                    <StackPanel
+                        Margin="0,0,8,6"
+                        Orientation="Horizontal"
+                        Visibility="{Binding MsVisibility}">
+                        <ui:TextBox Width="100" Text="{Binding MsText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock
+                            Margin="6,0,0,0"
+                            VerticalAlignment="Center"
+                            Text="ms" />
+                    </StackPanel>
+                    <ui:TextBox
+                        Width="240"
+                        Margin="0,0,8,6"
+                        PlaceholderText="Text to type"
+                        Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        Visibility="{Binding TextVisibility}" />
+                    <ComboBox
+                        Width="170"
+                        Margin="0,0,8,6"
+                        ItemsSource="{Binding MouseChoices}"
+                        SelectedIndex="{Binding MouseIndex, Mode=TwoWay}"
+                        Visibility="{Binding MouseVisibility}" />
+                    <ui:Button
+                        Margin="0,0,8,6"
+                        Appearance="Primary"
+                        Command="{Binding AddStepCommand}"
+                        Content="Add step" />
+                </WrapPanel>
+
+                <WrapPanel Margin="0,2,0,0">
+                    <TextBlock
+                        Margin="0,0,8,6"
+                        VerticalAlignment="Center"
+                        Text="Add a mouse click:" />
+                    <ui:Button Margin="0,0,6,6" Command="{Binding QuickClickCommand}" CommandParameter="0" Content="Left" />
+                    <ui:Button Margin="0,0,6,6" Command="{Binding QuickClickCommand}" CommandParameter="1" Content="Right" />
+                    <ui:Button Margin="0,0,6,6" Command="{Binding QuickClickCommand}" CommandParameter="2" Content="Middle" />
+                    <ui:Button Margin="0,0,6,6" Command="{Binding QuickClickCommand}" CommandParameter="3" Content="Back" />
+                    <ui:Button Margin="0,0,6,6" Command="{Binding QuickClickCommand}" CommandParameter="4" Content="Forward" />
+                </WrapPanel>
+
+                <WrapPanel Margin="0,4,0,0">
+                    <ui:Button
+                        x:Name="RecordButton"
+                        Margin="0,0,8,6"
+                        Command="{Binding ToggleRecordCommand}"
+                        Content="{Binding RecordText}"
+                        Icon="{ui:SymbolIcon Record24}"
+                        ToolTip="Records the keys and the mouse buttons pressed while WinTune is in front" />
+                    <CheckBox
+                        Margin="0,0,16,6"
+                        Content="Record pauses too"
+                        IsChecked="{Binding RecordDelays, Mode=TwoWay}" />
+                    <ui:Button
+                        Margin="0,0,8,6"
+                        Command="{Binding TestMacroCommand}"
+                        Content="Test (starts in 3 s)"
+                        Icon="{ui:SymbolIcon Play24}" />
+                    <ui:Button
+                        Margin="0,0,8,6"
+                        Command="{Binding ClearStepsCommand}"
+                        Content="Clear steps" />
+                </WrapPanel>
+                <TextBlock
+                    FontSize="12"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Text="Recording: press Record, type the keys and press the mouse buttons with the pointer over WinTune, then press Stop recording. The other steps (hold down, release, text) are in the list above."
+                    TextWrapping="Wrap" />
+            </StackPanel>
+            <TextBlock
+                Margin="0,6,0,0"
+                Text="{Binding Status}"
+                TextWrapping="Wrap" />
+        </StackPanel>
+    </ui:Card>
+</UserControl>

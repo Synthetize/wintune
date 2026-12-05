@@ -8,12 +8,29 @@ using Wpf.Ui.Controls;
 
 namespace WinTune.ViewModels;
 
-/// <summary>Keyboard page: accented letters typed with a trigger key and a table of shortcuts.</summary>
+/// <summary>
+/// Keyboard page: key remapping with profiles (<see cref="Remap"/>), the shared macro editor,
+/// and accented letters typed with a trigger key.
+/// </summary>
 public sealed partial class KeyboardPageViewModel : PageViewModel
 {
     private bool _loading;
     private bool _enabled;
     private int _triggerIndex;
+
+    public KeyboardPageViewModel()
+    {
+        Macro.MacrosChanged += Remap.RefreshMacros;
+
+        // When an app starts or closes and the keyboard profile changes, the page shows it.
+        KeyboardProfileService.ActiveChanged += () =>
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => Remap.RefreshActive());
+    }
+
+    public KeyRemapViewModel Remap { get; } = new();
+
+    /// <summary>The macro editor, shared with the Mouse page.</summary>
+    public MacroEditorViewModel Macro => MacroEditorViewModel.Shared;
 
     public ObservableCollection<KeyMappingRowViewModel> Rows { get; } = new();
 
@@ -82,6 +99,8 @@ public sealed partial class KeyboardPageViewModel : PageViewModel
         {
             _loading = false;
         }
+
+        Remap.Load();
     }
 
     private void LoadRows(IEnumerable<KeyMapping> mappings)
@@ -149,7 +168,11 @@ public sealed partial class KeyboardPageViewModel : PageViewModel
         {
             AppSettings.Current.Save();
             KeyboardService.Apply();
-            ShowMessage(successMessage, "", InfoBarSeverity.Success);
+
+            // The trigger key cannot be remapped, and the reminders of the accented letters change.
+            Remap.RefreshReserved();
+            string? conflict = Remap.ReservedConflict();
+            ShowMessage(successMessage, conflict ?? "", conflict is null ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
         }
         catch (Exception ex)
         {
