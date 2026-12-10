@@ -33,4 +33,28 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4129.50" />
   </ItemGroup>
 
+  <!--
+    Local builds (build.bat, auto-build): the version is the latest vX.Y.Z tag of the repository, so the in-app updater
+    does not offer that same release as a newer one. Release builds pass -p:Version from the tag and skip this.
+    Without git or without tags the version stays 0.1.0.
+  -->
+  <Target Name="VersionFromGitTag" BeforeTargets="GetAssemblyVersion" Condition="'$(Version)' == '0.1.0'">
+    <Exec
+      Command="git describe --tags --abbrev=0 --match &quot;v[0-9]*&quot;"
+      WorkingDirectory="$(MSBuildProjectDirectory)"
+      ConsoleToMSBuild="true"
+      StandardOutputImportance="low"
+      StandardErrorImportance="low"
+      IgnoreExitCode="true"
+      ContinueOnError="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitTag" />
+      <Output TaskParameter="ExitCode" PropertyName="_GitExit" />
+    </Exec>
+    <PropertyGroup Condition="'$(_GitExit)' == '0' and '$(_GitTag)' != ''">
+      <Version>$(_GitTag.Trim().TrimStart('v'))</Version>
+      <InformationalVersion>$(Version)-local</InformationalVersion>
+    </PropertyGroup>
+    <Message Importance="high" Text="Version from the git tag: $(Version)" />
+  </Target>
+
 </Project>
