@@ -197,6 +197,12 @@ public sealed class AppSettings
     /// <summary>Macros that can be assigned to the mouse buttons and to the keyboard keys.</summary>
     public List<MouseMacro> Macros { get; set; } = new();
 
+    /// <summary>
+    /// True: the mouse is set with OpenMouse (Devices &amp; Macros, OpenMouse tab) and WinTune leaves it alone:
+    /// its Mouse tab is hidden and its software profiles, button actions and DPI changes are paused.
+    /// </summary>
+    public bool UseOpenMouse { get; set; }
+
     /// <summary>DPI and report rate chosen in software mode, per mouse name: they are applied again when software mode is turned on.</summary>
     public Dictionary<string, MouseSaved> Mouse { get; set; } = new();
 

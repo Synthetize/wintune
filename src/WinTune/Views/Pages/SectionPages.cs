@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Navigation;
+using WinTune.Core;
 
 namespace WinTune.Views.Pages;
 
@@ -29,6 +30,7 @@ public abstract class TabbedPage : Page
     private readonly SectionTab[] _tabs;
     private readonly Dictionary<Type, Page> _pages = new();
     private readonly WrapPanel _bar = new() { Margin = new Thickness(0, 16, 0, 0) };
+    private SectionTab? _current;
     private readonly Frame _frame = new() { NavigationUIVisibility = NavigationUIVisibility.Hidden, Focusable = false };
 
     protected TabbedPage(string title, string description, params (string Label, Type Page)[] tabs)
@@ -63,6 +65,7 @@ public abstract class TabbedPage : Page
         }
 
         header.Children.Add(_bar);
+        UpdateTabButtons();
 
         // The frame keeps no history: the tabs are the navigation.
         _frame.Navigated += (_, _) =>
@@ -84,6 +87,30 @@ public abstract class TabbedPage : Page
 
     public bool Hosts(Type page) => _tabs.Any(t => t.Page == page);
 
+    /// <summary>False hides the tab of a page (for example a choice made in the settings). Called again by <see cref="RefreshTabs"/>.</summary>
+    protected virtual bool IsTabAvailable(Type page) => true;
+
+    /// <summary>The page shown instead of a hidden one, if any.</summary>
+    protected virtual Type? Substitute(Type page) => null;
+
+    /// <summary>Shows or hides the tabs again after <see cref="IsTabAvailable"/> changed; a hidden open tab is replaced.</summary>
+    protected void RefreshTabs()
+    {
+        UpdateTabButtons();
+        if (_current is not null && !IsTabAvailable(_current.Page))
+        {
+            Show(_current);
+        }
+    }
+
+    private void UpdateTabButtons()
+    {
+        foreach (ToggleButton button in _bar.Children.OfType<ToggleButton>())
+        {
+            button.Visibility = button.Tag is SectionTab t && IsTabAvailable(t.Page) ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
     private SectionTab Find(Type page, string? part) =>
         _tabs.FirstOrDefault(t => t.Page == page && (part is null || t.Part == part))
         ?? _tabs.FirstOrDefault(t => t.Page == page)
@@ -93,6 +120,15 @@ public abstract class TabbedPage : Page
 
     private void Show(SectionTab tab)
     {
+        if (!IsTabAvailable(tab.Page))
+        {
+            Type? other = Substitute(tab.Page);
+            tab = (other is not null && IsTabAvailable(other) ? _tabs.FirstOrDefault(t => t.Page == other) : null)
+                ?? _tabs.FirstOrDefault(t => IsTabAvailable(t.Page))
+                ?? tab;
+        }
+
+        _current = tab;
         if (!_pages.TryGetValue(tab.Page, out Page? page))
         {
             page = (Page)Activator.CreateInstance(tab.Page)!;
@@ -158,11 +194,23 @@ public sealed class UpdatesDriversPage : TabbedPage
 
 public sealed class DevicesPage : TabbedPage
 {
+    // The Mouse tab shows WinTune's mouse page or OpenMouse, as chosen with the switch at the top of both pages.
     public DevicesPage()
         : base("Devices & Macros", "Settings of the mouse and the keyboard, and the macros they share.",
-            ("Mouse", typeof(LogitechPage)), ("Keyboard", typeof(KeyboardPage)), ("Macros", typeof(MacrosPage)))
+            ("Mouse", typeof(LogitechPage)), ("Mouse", typeof(OpenMousePage)), ("Keyboard", typeof(KeyboardPage)), ("Macros", typeof(MacrosPage)))
     {
+        MouseProfileService.OpenMouseChanged += () => Dispatcher.BeginInvoke(() => RefreshTabs());
     }
+
+    protected override bool IsTabAvailable(Type page) =>
+        page == typeof(LogitechPage) ? !AppSettings.Current.UseOpenMouse
+        : page == typeof(OpenMousePage) ? AppSettings.Current.UseOpenMouse
+        : true;
+
+    protected override Type? Substitute(Type page) =>
+        page == typeof(LogitechPage) ? typeof(OpenMousePage)
+        : page == typeof(OpenMousePage) ? typeof(LogitechPage)
+        : null;
 }
 
 public sealed class MonitoringPage : TabbedPage

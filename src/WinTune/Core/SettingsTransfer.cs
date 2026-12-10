@@ -21,6 +21,9 @@ public sealed class DevicesData
     public string AccentsTrigger { get; set; } = KeyboardService.RightAlt;
 
     public List<KeyMapping> AccentsTable { get; set; } = new();
+
+    /// <summary>The mouse is set with OpenMouse instead of WinTune.</summary>
+    public bool UseOpenMouse { get; set; }
 }
 
 /// <summary>WinTune's own settings in an exported profile.</summary>
@@ -67,6 +70,7 @@ public static class SettingsTransfer
             AccentsEnabled = s.KeyboardEnabled,
             AccentsTrigger = s.KeyboardTrigger,
             AccentsTable = s.KeyboardMappings,
+            UseOpenMouse = s.UseOpenMouse,
         };
 
         return (JsonObject)JsonSerializer.SerializeToNode(data, Options)!;
@@ -142,6 +146,11 @@ public static class SettingsTransfer
         int keys = data.KeyRemap.Profiles.Sum(p => p.Keys.Count);
         parts.Add("keyboard: " + keys + " remapped keys in " + Math.Max(1, keyProfiles) + (keyProfiles > 1 ? " profiles" : " profile"));
         parts.Add("accented letters " + (data.AccentsEnabled ? "on" : "off") + " (" + data.AccentsTable.Count + " keys)");
+        if (data.UseOpenMouse)
+        {
+            parts.Add("mouse set with OpenMouse");
+        }
+
         return string.Join(", ", parts);
     }
 
@@ -177,7 +186,16 @@ public static class SettingsTransfer
 
         KeyboardService.Apply();
         KeyboardProfileService.Refresh();
-        MouseButtonService.ApplyFromSettings();
+        if (data.UseOpenMouse != s.UseOpenMouse)
+        {
+            // Applies the mouse profiles too, and shows the right mouse tab.
+            _ = MouseProfileService.SetOpenMouseAsync(data.UseOpenMouse);
+        }
+        else
+        {
+            MouseButtonService.ApplyFromSettings();
+        }
+
         DevicesImported?.Invoke();
     }
 

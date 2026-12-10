@@ -714,6 +714,28 @@ public static class LogitechService
         ReadReportRate(ch, device);
     });
 
+    /// <summary>
+    /// Reads the mode of the mouse again: true = software, false = the profile saved in the mouse.
+    /// Null: no answer (receiver unplugged, mouse off or asleep, device gone after a restart or sleep).
+    /// </summary>
+    public static Task<bool?> ReadSoftwareModeAsync(LogitechDevice device) => Task.Run(() =>
+    {
+        if (!device.Features.TryGetValue(OnboardProfiles, out byte feature))
+        {
+            return (bool?)true;
+        }
+
+        using Channel? ch = Channel.Open(device.Channel);
+        byte[]? mode = ch?.Request(device.Index, feature, 2);
+        if (mode is null)
+        {
+            return null;
+        }
+
+        device.SoftwareMode = mode[4] == 2;
+        return device.SoftwareMode;
+    });
+
     /// <summary>Switches between the profile saved in the mouse (false) and the software control (true).</summary>
     public static Task<string?> SetSoftwareModeAsync(LogitechDevice device, bool software) => Task.Run(() =>
     {

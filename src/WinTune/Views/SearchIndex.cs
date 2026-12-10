@@ -135,6 +135,7 @@ public static class SearchIndex
         Add("Mouse report rate", "Devices & Macros › Mouse", typeof(LogitechPage), "polling rate hz 1000 8000");
         Add("Mouse buttons", "Devices & Macros › Mouse", typeof(LogitechPage), "remap button assign keys");
         Add("Macros", "Devices & Macros", typeof(MacrosPage), "record keys sequence mouse keyboard clicks");
+        Add("OpenMouse", "Devices & Macros › Mouse", typeof(OpenMousePage), "gaming mouse dpi polling rate razer pulsar endgame webhid");
         Add("Software profiles", "Devices & Macros › Mouse", typeof(LogitechPage), "per app game profile switch");
         Add("Accented letters", "Devices & Macros › Keyboard", typeof(KeyboardPage), "à è é ì ò ù altgr us keyboard");
         Add("Key remapping", "Devices & Macros › Keyboard", typeof(KeyboardPage), "remap keys caps lock shortcut rebind swap");

@@ -22,6 +22,8 @@ public static class MouseProfileService
     private static bool _deviceApplied = true;
     private static DateTime _lastDeviceTry = DateTime.MinValue;
     private static DateTime _lastScan = DateTime.MinValue;
+    private static DateTime _lastModeCheck = DateTime.MinValue;
+    private static bool _rescan;
 
     /// <summary>Name of the software profile in use ("" when software mode is off).</summary>
     public static string ActiveProfile { get; private set; } = "";
@@ -120,9 +122,39 @@ public static class MouseProfileService
         }
     }
 
+    /// <summary>Raised (on any thread) when the mouse passes from WinTune to OpenMouse or back.</summary>
+    public static event Action? OpenMouseChanged;
+
+    /// <summary>
+    /// Gives the mouse to OpenMouse (true) or back to WinTune (false).
+    /// To OpenMouse: the software profile is released and the mouse goes back to the profile saved in it, which OpenMouse edits.
+    /// Back to WinTune: the software profile (if any) is applied again.
+    /// </summary>
+    public static async Task SetOpenMouseAsync(bool on)
+    {
+        if (AppSettings.Current.UseOpenMouse == on)
+        {
+            return;
+        }
+
+        AppSettings.Current.UseOpenMouse = on;
+        AppSettings.Current.Save();
+        await RefreshAsync();
+
+        if (on && LogitechService.Current is { HasProfiles: true, SoftwareMode: true } device)
+        {
+            await LogitechService.SetSoftwareModeAsync(device, false);
+        }
+
+        OpenMouseChanged?.Invoke();
+    }
+
     private static async Task EvaluateAsync()
     {
-        KeyValuePair<string, MouseSaved> entry = AppSettings.Current.Mouse.FirstOrDefault(kv => kv.Value.Software);
+        // With OpenMouse WinTune does not touch the mouse: same as no software profile.
+        KeyValuePair<string, MouseSaved> entry = AppSettings.Current.UseOpenMouse
+            ? default
+            : AppSettings.Current.Mouse.FirstOrDefault(kv => kv.Value.Software);
         if (entry.Value is null)
         {
             if (_appliedKey != "")
@@ -161,6 +193,7 @@ public static class MouseProfileService
         bool retryDevice = !_deviceApplied && DateTime.UtcNow - _lastDeviceTry > TimeSpan.FromSeconds(30);
         if (!changed && !retryDevice)
         {
+            await CheckModeAsync(chosen);
             return;
         }
 
@@ -181,17 +214,39 @@ public static class MouseProfileService
         }
     }
 
-    private static async Task<bool> ApplyDeviceValuesAsync(SoftwareProfile profile)
+    /// <summary>
+    /// Every 15 seconds: checks that the mouse is still in software mode. A mouse goes back to the profile saved in it
+    /// when it is switched off or reconnected (also after a restart of the PC, or when the receiver is plugged in again):
+    /// then software mode, DPI and report rate are applied again.
+    /// </summary>
+    private static async Task CheckModeAsync(SoftwareProfile profile)
     {
-        if (profile.Dpi is null && profile.RateHz is null)
+        if (!_deviceApplied || DateTime.UtcNow - _lastModeCheck < TimeSpan.FromSeconds(15))
         {
-            return true;
+            return;
         }
 
+        _lastModeCheck = DateTime.UtcNow;
         LogitechDevice? device = LogitechService.Current;
-        if (device is null && DateTime.UtcNow - _lastScan > TimeSpan.FromSeconds(30))
+        bool? software = device is { HasProfiles: true } ? await LogitechService.ReadSoftwareModeAsync(device) : device is null ? null : true;
+        if (software == true)
+        {
+            return;
+        }
+
+        // Back to its own profile, or no answer (the device may have a new address after a restart or sleep: search again).
+        _rescan = software is null;
+        _lastDeviceTry = DateTime.UtcNow;
+        _deviceApplied = await ApplyDeviceValuesAsync(profile);
+    }
+
+    private static async Task<bool> ApplyDeviceValuesAsync(SoftwareProfile profile)
+    {
+        LogitechDevice? device = LogitechService.Current;
+        if ((device is null || _rescan) && DateTime.UtcNow - _lastScan > TimeSpan.FromSeconds(30))
         {
             _lastScan = DateTime.UtcNow;
+            _rescan = false;
             await LogitechService.ScanAsync();
             device = LogitechService.Current;
         }
@@ -202,12 +257,12 @@ public static class MouseProfileService
         }
 
         // The mouse goes back to its own profile when switched off: software mode is turned on again.
+        bool ok = true;
         if (device.HasProfiles)
         {
-            await LogitechService.SetSoftwareModeAsync(device, true);
+            ok = await LogitechService.SetSoftwareModeAsync(device, true) is null;
         }
 
-        bool ok = true;
         if (profile.Dpi is int dpi)
         {
             (_, string? error) = await LogitechService.SetDpiAsync(device, dpi);
@@ -219,6 +274,8 @@ public static class MouseProfileService
             ok &= await LogitechService.SetReportRateAsync(device, hz) is null;
         }
 
+        // Something did not answer: next time the device is searched again.
+        _rescan = !ok;
         return ok;
     }
 
